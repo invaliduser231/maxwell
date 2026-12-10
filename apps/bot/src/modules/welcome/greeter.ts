@@ -111,9 +111,19 @@ export class Greeter {
     const name = kind === 'join' ? 'welcome.png' : 'goodbye.png';
     if (settings.cardLook === 'custom') {
       const { design } = settings;
-      const background =
-        design.background === 'image' ? await cards.asset(guildId, welcomeAssetKey(kind)) : null;
-      return [{ name, data: await renderCustom(design, { title, subtitle, avatar, background }) }];
+      const assets = (slot?: string) => cards.asset(guildId, welcomeAssetKey(kind, slot));
+      const background = design.background.kind === 'image' ? await assets() : null;
+      const pictures = design.elements.filter((element) => element.type === 'image');
+      const images = Object.fromEntries(
+        await Promise.all(pictures.map(async (element) => [element.id, await assets(element.id)])),
+      );
+      const data = await renderCustom(design, {
+        text: (content) => render(content, vars),
+        avatar,
+        background,
+        images,
+      });
+      return [{ name, data }];
     }
     const data = await renderWelcome({
       kind: kind === 'join' ? 'welcome' : 'goodbye',

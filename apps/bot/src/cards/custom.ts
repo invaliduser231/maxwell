@@ -7,11 +7,16 @@ const SCALE = 1.2;
 
 export async function renderCustom(
   design: CardDesign,
-  input: { title: string; subtitle: string; avatar: Image | null; background: Image | null },
+  input: {
+    text: (content: string) => string;
+    avatar: Image | null;
+    background: Image | null;
+    images: Readonly<Record<string, Image | null>>;
+  },
 ): Promise<Buffer> {
   registerFonts();
   const size = cardSize(design, SCALE);
   const canvas = createCanvas(size.width, size.height);
-  drawCard(canvas.getContext('2d'), design, { ...input, prepare: printable }, SCALE);
+  drawCard<Image>(canvas.getContext('2d'), design, { ...input, prepare: printable }, SCALE);
   return canvas.encode('png');
 }
