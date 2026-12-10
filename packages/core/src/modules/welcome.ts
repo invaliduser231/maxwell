@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cardDesign } from '../cards/design.js';
 import { defineModule } from './types.js';
 
 const id = z.string().regex(/^\d{1,21}$/);
@@ -25,6 +26,8 @@ export const welcomeConfig = z.object({
       card: z.boolean().default(false),
       cardTitle: z.string().max(80).default('Welcome, {name}'),
       cardSubtitle: z.string().max(120).default('Member #{count}'),
+      cardLook: z.enum(['style', 'custom']).default('style'),
+      design: cardDesign('welcome'),
     })
     .prefault({}),
   dm: z
@@ -44,6 +47,8 @@ export const welcomeConfig = z.object({
       card: z.boolean().default(false),
       cardTitle: z.string().max(80).default('Goodbye, {name}'),
       cardSubtitle: z.string().max(120).default('{count} members now'),
+      cardLook: z.enum(['style', 'custom']).default('style'),
+      design: cardDesign('goodbye'),
     })
     .prefault({}),
   rules: z

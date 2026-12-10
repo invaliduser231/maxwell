@@ -24,6 +24,7 @@ export type ImageResult = { ok: true } | { ok: false; reason: 'source' | 'format
 
 export class CardStyles {
   readonly #cache = new Map<string, { style: CardStyle; at: number }>();
+  readonly #assets = new Map<string, { image: Image | null; at: number }>();
 
   constructor(
     private readonly sql: Sql,
@@ -106,8 +107,24 @@ export class CardStyles {
     return { ok: true };
   }
 
+  async asset(guildId: string, key: string): Promise<Image | null> {
+    const id = `${guildId}:${key}`;
+    const cached = this.#assets.get(id);
+    if (cached && Date.now() - cached.at < TTL) return cached.image;
+    const [row] = await this.sql<{ data: Buffer }[]>`
+      select data from guild_assets where guild_id = ${guildId} and key = ${key}
+    `;
+    const image = row ? await loadImage(row.data).catch(() => null) : null;
+    if (this.#assets.size > 500) this.#assets.delete(this.#assets.keys().next().value as string);
+    this.#assets.set(id, { image, at: Date.now() });
+    return image;
+  }
+
   invalidate(guildId: string): void {
     this.#cache.delete(guildId);
+    for (const key of this.#assets.keys()) {
+      if (key.startsWith(`${guildId}:`)) this.#assets.delete(key);
+    }
   }
 
   async #update(guildId: string, patch: Partial<CardsConfig>, actor: Actor): Promise<void> {

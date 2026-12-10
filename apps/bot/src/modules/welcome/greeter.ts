@@ -1,5 +1,7 @@
+import { welcomeAssetKey } from '@maxwell/core/cards/design';
 import type { WelcomeConfig } from '@maxwell/core/modules/welcome';
 import { loadAvatar } from '../../cards/avatar.js';
+import { renderCustom } from '../../cards/custom.js';
 import { renderWelcome } from '../../cards/welcome.js';
 import type { GuildRef, MemberJoin, MemberLeave, UserRef } from '../../platform/types.js';
 import type { Services } from '../../services.js';
@@ -98,19 +100,29 @@ export class Greeter {
     guildId: string,
     user: UserRef,
     guild: GuildRef | null,
-    settings: { cardTitle: string; cardSubtitle: string },
+    settings: WelcomeConfig['join'] | WelcomeConfig['leave'],
   ): Promise<{ name: string; data: Uint8Array }[]> {
-    const style = await this.services.cards.forGuild(guildId);
+    const { cards } = this.services;
+    const style = await cards.forGuild(guildId);
     const avatar = await loadAvatar(user.avatarUrl, user.displayName, style.theme);
     const vars = cardVariables(user, guild);
+    const title = render(settings.cardTitle, vars);
+    const subtitle = render(settings.cardSubtitle, vars);
+    const name = kind === 'join' ? 'welcome.png' : 'goodbye.png';
+    if (settings.cardLook === 'custom') {
+      const { design } = settings;
+      const background =
+        design.background === 'image' ? await cards.asset(guildId, welcomeAssetKey(kind)) : null;
+      return [{ name, data: await renderCustom(design, { title, subtitle, avatar, background }) }];
+    }
     const data = await renderWelcome({
       kind: kind === 'join' ? 'welcome' : 'goodbye',
-      title: render(settings.cardTitle, vars),
-      subtitle: render(settings.cardSubtitle, vars),
+      title,
+      subtitle,
       avatar,
       style,
     });
-    return [{ name: kind === 'join' ? 'welcome.png' : 'goodbye.png', data }];
+    return [{ name, data }];
   }
 
   #warn(guildId: string, channelId: string, kind: GreetingKind): void {
