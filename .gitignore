@@ -10,3 +10,4 @@ next-env.d.ts
 deploy/*.local.yaml
 /backups/
 backup-key/
+apps/dashboard/public/card-fonts/

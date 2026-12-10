@@ -3,10 +3,12 @@
 import type { WelcomeConfig } from '@maxwell/core/modules/welcome';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { CardCanvas } from '@/components/card-canvas';
 import {
   ChannelSelect,
   RoleMulti,
   RoleSelect,
+  Seg,
   Select,
   Switch,
   TextArea,
@@ -24,6 +26,7 @@ import { Avatar, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/com
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
 import { minutesLabel } from '@/lib/time';
+import { CardDesigner } from './card-designer';
 
 export interface Sample {
   id: string;
@@ -37,6 +40,19 @@ export interface Sample {
 
 type SendAs = 'channel' | 'dm' | 'both' | 'none';
 type Target = 'join' | 'dm';
+type CardKind = 'join' | 'leave';
+
+export type ImageVersions = Record<CardKind, number | null>;
+
+interface Images {
+  versions: ImageVersions;
+  setVersion: (kind: CardKind, version: number | null) => void;
+}
+
+const lookOptions: { value: 'style' | 'custom'; label: Key }[] = [
+  { value: 'style', label: 'Cards style' },
+  { value: 'custom', label: 'Own design' },
+];
 
 const sendAsOptions: { value: SendAs; label: Key }[] = [
   { value: 'channel', label: 'Channel message' },
@@ -74,6 +90,103 @@ function variables(t: Translator, sample: Sample, offset = 0): Record<string, st
 
 function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{([a-z]+)\}/gi, (match, key: string) => vars[key.toLowerCase()] ?? match);
+}
+
+function cardVars(t: Translator, sample: Sample, kind: CardKind): Record<string, string> {
+  const vars = variables(t, sample, kind === 'leave' ? -1 : 0);
+  return { ...vars, user: sample.name };
+}
+
+function CardSettings({
+  kind,
+  settings,
+  onChange,
+  sample,
+  images,
+}: {
+  kind: CardKind;
+  settings: WelcomeConfig['join'] | WelcomeConfig['leave'];
+  onChange: (patch: Partial<WelcomeConfig['join'] & WelcomeConfig['leave']>) => void;
+  sample: Sample;
+  images: Images;
+}) {
+  const t = useT();
+  const vars = cardVars(t, sample, kind);
+  return (
+    <>
+      <Field label={t('Look')}>
+        <Seg
+          label={t('Look')}
+          value={settings.cardLook}
+          options={lookOptions.map((option) => ({ ...option, label: t(option.label) }))}
+          onChange={(cardLook) => onChange({ cardLook })}
+        />
+      </Field>
+      {settings.cardLook === 'custom' ? (
+        <CardDesigner
+          kind={kind}
+          design={settings.design}
+          onChange={(design) => onChange({ design })}
+          title={fill(settings.cardTitle, vars)}
+          subtitle={fill(settings.cardSubtitle, vars)}
+          titleText={settings.cardTitle}
+          subtitleText={settings.cardSubtitle}
+          onTitleText={(cardTitle) => onChange({ cardTitle })}
+          onSubtitleText={(cardSubtitle) => onChange({ cardSubtitle })}
+          avatarUrl={sample.avatarUrl}
+          imageVersion={images.versions[kind]}
+          onImageVersion={(version) => images.setVersion(kind, version)}
+        />
+      ) : (
+        <Fields>
+          <Field label={t('Card title')}>
+            <TextInput
+              value={settings.cardTitle}
+              maxLength={80}
+              onChange={(cardTitle) => onChange({ cardTitle })}
+            />
+          </Field>
+          <Field label={t('Card subtitle')}>
+            <TextInput
+              value={settings.cardSubtitle}
+              maxLength={120}
+              onChange={(cardSubtitle) => onChange({ cardSubtitle })}
+            />
+          </Field>
+        </Fields>
+      )}
+    </>
+  );
+}
+
+function CustomCard({
+  kind,
+  settings,
+  sample,
+  version,
+}: {
+  kind: CardKind;
+  settings: WelcomeConfig['join'] | WelcomeConfig['leave'];
+  sample: Sample;
+  version: number | null;
+}) {
+  const t = useT();
+  const { guildId } = useGuild();
+  const vars = cardVars(t, sample, kind);
+  const title = fill(settings.cardTitle, vars);
+  const subtitle = fill(settings.cardSubtitle, vars);
+  return (
+    <div style={{ width: '100%', maxWidth: 420 }}>
+      <CardCanvas
+        design={settings.design}
+        title={title}
+        subtitle={subtitle}
+        avatarUrl={sample.avatarUrl}
+        imageUrl={version ? `/g/${guildId}/welcome/background/${kind}?v=${version}` : null}
+        label={`${title}, ${subtitle}`}
+      />
+    </div>
+  );
 }
 
 function Card({
@@ -124,7 +237,7 @@ function sendAsOf(value: WelcomeConfig): SendAs {
   return 'none';
 }
 
-function MessagePanel() {
+function MessagePanel({ sample, images }: { sample: Sample; images: Images }) {
   const t = useT();
   const { value, set, readOnly } = useDraft<WelcomeConfig>();
   const sendAs = sendAsOf(value);
@@ -235,7 +348,7 @@ function MessagePanel() {
               onChange={(ping) => setJoin({ ping })}
             />
           </Row>
-          <Row title={t('Welcome card')} sub={t('Uses the style from Cards')}>
+          <Row title={t('Welcome card')}>
             <Switch
               label={t('Welcome card')}
               checked={value.join.card}
@@ -244,22 +357,13 @@ function MessagePanel() {
           </Row>
           {value.join.card ? (
             <PanelBody>
-              <Fields>
-                <Field label={t('Card title')}>
-                  <TextInput
-                    value={value.join.cardTitle}
-                    maxLength={80}
-                    onChange={(cardTitle) => setJoin({ cardTitle })}
-                  />
-                </Field>
-                <Field label={t('Card subtitle')}>
-                  <TextInput
-                    value={value.join.cardSubtitle}
-                    maxLength={120}
-                    onChange={(cardSubtitle) => setJoin({ cardSubtitle })}
-                  />
-                </Field>
-              </Fields>
+              <CardSettings
+                kind="join"
+                settings={value.join}
+                onChange={setJoin}
+                sample={sample}
+                images={images}
+              />
             </PanelBody>
           ) : null}
         </div>
@@ -481,7 +585,7 @@ function JoinPanel({ posted }: { posted: { channelId: string; messageId: string 
   );
 }
 
-function GoodbyePanel() {
+function GoodbyePanel({ sample, images }: { sample: Sample; images: Images }) {
   const t = useT();
   const { value, set } = useDraft<WelcomeConfig>();
   const leave = value.leave;
@@ -523,22 +627,13 @@ function GoodbyePanel() {
             onChange={(card) => setLeave({ card })}
           />
           {leave.card ? (
-            <Fields>
-              <Field label={t('Card title')}>
-                <TextInput
-                  value={leave.cardTitle}
-                  maxLength={80}
-                  onChange={(cardTitle) => setLeave({ cardTitle })}
-                />
-              </Field>
-              <Field label={t('Card subtitle')}>
-                <TextInput
-                  value={leave.cardSubtitle}
-                  maxLength={120}
-                  onChange={(cardSubtitle) => setLeave({ cardSubtitle })}
-                />
-              </Field>
-            </Fields>
+            <CardSettings
+              kind="leave"
+              settings={leave}
+              onChange={setLeave}
+              sample={sample}
+              images={images}
+            />
           ) : null}
         </PanelBody>
       ) : null}
@@ -546,7 +641,7 @@ function GoodbyePanel() {
   );
 }
 
-function PreviewPanel({ sample }: { sample: Sample }) {
+function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVersions }) {
   const t = useT();
   const { value, readOnly } = useDraft<WelcomeConfig>();
   const { guildId, userId } = useGuild();
@@ -594,7 +689,14 @@ function PreviewPanel({ sample }: { sample: Sample }) {
                   {value.join.channelId ? channelName(value.join.channelId) : t('No channel')}
                 </span>
                 <MessagePreview content={value.join.message} vars={vars}>
-                  {value.join.card ? (
+                  {value.join.card && value.join.cardLook === 'custom' ? (
+                    <CustomCard
+                      kind="join"
+                      settings={value.join}
+                      sample={sample}
+                      version={versions.join}
+                    />
+                  ) : value.join.card ? (
                     <Card
                       title={fill(value.join.cardTitle, plain)}
                       subtitle={fill(value.join.cardSubtitle, plain)}
@@ -626,7 +728,14 @@ function PreviewPanel({ sample }: { sample: Sample }) {
                   vars={leaveVars}
                   divided={value.join.enabled || value.dm.enabled}
                 >
-                  {value.leave.card ? (
+                  {value.leave.card && value.leave.cardLook === 'custom' ? (
+                    <CustomCard
+                      kind="leave"
+                      settings={value.leave}
+                      sample={sample}
+                      version={versions.leave}
+                    />
+                  ) : value.leave.card ? (
                     <Card
                       title={fill(value.leave.cardTitle, plainLeave)}
                       subtitle={fill(value.leave.cardSubtitle, plainLeave)}
@@ -648,22 +757,29 @@ export function WelcomeForm({
   rulesPost,
   recent,
   sample,
+  imageVersions,
 }: {
   rulesPost: { channelId: string; messageId: string } | null;
   recent: { joined: number; accepted: number; quickLeaves: number };
   sample: Sample;
+  imageVersions: ImageVersions;
 }) {
   const t = useT();
+  const [versions, setVersions] = useState(imageVersions);
+  const images: Images = {
+    versions,
+    setVersion: (kind, version) => setVersions((current) => ({ ...current, [kind]: version })),
+  };
   const quiet = recent.joined === 0 && recent.accepted === 0 && recent.quickLeaves === 0;
   return (
     <Grid>
       <div className="mx-s7 mx-stack" style={{ gap: 16, minWidth: 0 }}>
-        <MessagePanel />
+        <MessagePanel sample={sample} images={images} />
         <JoinPanel posted={rulesPost} />
-        <GoodbyePanel />
+        <GoodbyePanel sample={sample} images={images} />
       </div>
       <div className="mx-s5 mx-stack" style={{ gap: 16, minWidth: 0 }}>
-        <PreviewPanel sample={sample} />
+        <PreviewPanel sample={sample} versions={versions} />
         <Panel title={t('Last 7 days')} id="w-stats">
           <div
             className={quiet ? 'mx-stat-quiet' : undefined}

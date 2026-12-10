@@ -1,3 +1,4 @@
+import { welcomeAssetKey } from '@maxwell/core/cards/design';
 import { welcomeConfig } from '@maxwell/core/modules/welcome';
 import { WelcomeStore } from '@maxwell/core/stores/welcome';
 import { ModuleShell } from '@/components/module-shell';
@@ -21,11 +22,18 @@ export default async function WelcomePage({ params }: { params: Promise<{ guild:
   const loaded = await loadModule(guild, 'welcome', welcomeConfig);
   const store = new WelcomeStore(db().sql);
   const now = Date.now();
-  const [rules, recent, t] = await Promise.all([
+  const [rules, recent, t, assets] = await Promise.all([
     store.rulesMessage(guild),
     store.recent(guild, new Date(now - 7 * DAY)),
     getT(),
+    db().sql<{ key: string; updatedAt: Date }[]>`
+      select key, updated_at as "updatedAt" from guild_assets
+      where guild_id = ${guild}
+        and key in (${welcomeAssetKey('join')}, ${welcomeAssetKey('leave')})
+    `,
   ]);
+  const version = (kind: 'join' | 'leave') =>
+    assets.find((row) => row.key === welcomeAssetKey(kind))?.updatedAt.getTime() ?? null;
   const { user, guild: info } = loaded.access;
 
   return (
@@ -33,6 +41,7 @@ export default async function WelcomePage({ params }: { params: Promise<{ guild:
       <WelcomeForm
         rulesPost={rules ? { channelId: rules.channelId, messageId: rules.messageId } : null}
         recent={recent}
+        imageVersions={{ join: version('join'), leave: version('leave') }}
         sample={{
           id: user.id,
           name: user.displayName,

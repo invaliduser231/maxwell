@@ -2029,6 +2029,42 @@
   },
   {
     "page": "welcome",
+    "label": "Text"
+  },
+  {
+    "page": "welcome",
+    "label": "Font"
+  },
+  {
+    "page": "welcome",
+    "label": "Weight"
+  },
+  {
+    "page": "welcome",
+    "label": "Alignment"
+  },
+  {
+    "page": "welcome",
+    "label": "Shape"
+  },
+  {
+    "page": "welcome",
+    "label": "Background"
+  },
+  {
+    "page": "welcome",
+    "label": "Look"
+  },
+  {
+    "page": "welcome",
+    "label": "Card title"
+  },
+  {
+    "page": "welcome",
+    "label": "Card subtitle"
+  },
+  {
+    "page": "welcome",
     "label": "Welcome message"
   },
   {
@@ -2038,14 +2074,6 @@
   {
     "page": "welcome",
     "label": "Channel"
-  },
-  {
-    "page": "welcome",
-    "label": "Card title"
-  },
-  {
-    "page": "welcome",
-    "label": "Card subtitle"
   },
   {
     "page": "welcome",

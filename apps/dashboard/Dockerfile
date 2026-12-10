@@ -14,6 +14,7 @@ COPY apps/dashboard/package.json apps/dashboard/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/core packages/core
+COPY assets/fonts assets/fonts
 COPY apps/dashboard apps/dashboard
 ENV NEXT_OUTPUT=standalone
 RUN pnpm --filter @maxwell/core build && pnpm --filter @maxwell/dashboard build
