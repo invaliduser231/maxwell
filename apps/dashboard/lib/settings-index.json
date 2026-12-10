@@ -2029,7 +2029,7 @@
   },
   {
     "page": "welcome",
-    "label": "Text"
+    "label": "Background"
   },
   {
     "page": "welcome",
@@ -2046,10 +2046,6 @@
   {
     "page": "welcome",
     "label": "Shape"
-  },
-  {
-    "page": "welcome",
-    "label": "Background"
   },
   {
     "page": "welcome",

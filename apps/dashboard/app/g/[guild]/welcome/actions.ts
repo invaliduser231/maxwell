@@ -15,12 +15,17 @@ function isKind(value: unknown): value is Kind {
   return value === 'join' || value === 'leave';
 }
 
+function isSlot(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9]{1,12}$/.test(value);
+}
+
 export async function uploadCardImage(
   guildId: string,
   kind: Kind,
+  slot: string,
   form: FormData,
 ): Promise<Result<{ version: number }>> {
-  if (!isKind(kind)) return { ok: false, error: 'Unknown card.' };
+  if (!isKind(kind) || !isSlot(slot)) return { ok: false, error: 'Unknown card.' };
   const check = await editor(guildId, 'welcome');
   if ('error' in check) return { ok: false, error: check.error };
   const file = form.get('image');
@@ -34,7 +39,7 @@ export async function uploadCardImage(
     await tx`insert into guilds (id) values (${guildId}) on conflict (id) do nothing`;
     return tx<{ updatedAt: Date }[]>`
       insert into guild_assets (guild_id, key, content_type, data)
-      values (${guildId}, ${welcomeAssetKey(kind)}, ${type}, ${Buffer.from(bytes)})
+      values (${guildId}, ${welcomeAssetKey(kind, slot)}, ${type}, ${Buffer.from(bytes)})
       on conflict (guild_id, key) do update
         set data = excluded.data, content_type = excluded.content_type, updated_at = now()
       returning updated_at as "updatedAt"
@@ -46,21 +51,21 @@ export async function uploadCardImage(
     module: 'welcome',
     action: `${kind}.image.upload`,
     summary: kind === 'join' ? 'Uploaded a welcome card image' : 'Uploaded a goodbye card image',
-    after: { bytes: bytes.byteLength, type },
+    after: { slot, bytes: bytes.byteLength, type },
     undo: null,
   });
   revalidatePath(`/g/${guildId}/welcome`);
   return { ok: true, data: { version: row?.updatedAt.getTime() ?? Date.now() } };
 }
 
-export async function removeCardImage(guildId: string, kind: Kind): Promise<Result> {
-  if (!isKind(kind)) return { ok: false, error: 'Unknown card.' };
+export async function removeCardImage(guildId: string, kind: Kind, slot: string): Promise<Result> {
+  if (!isKind(kind) || !isSlot(slot)) return { ok: false, error: 'Unknown card.' };
   const check = await editor(guildId, 'welcome');
   if ('error' in check) return { ok: false, error: check.error };
   const { sql, audit } = db();
   const removed = await sql`
     delete from guild_assets
-    where guild_id = ${guildId} and key = ${welcomeAssetKey(kind)}
+    where guild_id = ${guildId} and key = ${welcomeAssetKey(kind, slot)}
     returning 1
   `;
   if (removed.length > 0) {

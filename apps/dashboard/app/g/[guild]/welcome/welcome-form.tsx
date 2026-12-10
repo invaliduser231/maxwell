@@ -1,8 +1,9 @@
 'use client';
 
+import { welcomeAssetKey } from '@maxwell/core/cards/design';
 import type { WelcomeConfig } from '@maxwell/core/modules/welcome';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CardCanvas } from '@/components/card-canvas';
 import {
   ChannelSelect,
@@ -42,11 +43,11 @@ type SendAs = 'channel' | 'dm' | 'both' | 'none';
 type Target = 'join' | 'dm';
 type CardKind = 'join' | 'leave';
 
-export type ImageVersions = Record<CardKind, number | null>;
+export type ImageVersions = Record<string, number>;
 
 interface Images {
   versions: ImageVersions;
-  setVersion: (kind: CardKind, version: number | null) => void;
+  setVersion: (key: string, version: number | null) => void;
 }
 
 const lookOptions: { value: 'style' | 'custom'; label: Key }[] = [
@@ -97,6 +98,15 @@ function cardVars(t: Translator, sample: Sample, kind: CardKind): Record<string,
   return { ...vars, user: sample.name };
 }
 
+function useCardText(sample: Sample, kind: CardKind): (content: string) => string {
+  const t = useT();
+  const key = JSON.stringify(cardVars(t, sample, kind));
+  return useMemo(() => {
+    const vars = JSON.parse(key) as Record<string, string>;
+    return (content: string) => fill(content, vars);
+  }, [key]);
+}
+
 function CardSettings({
   kind,
   settings,
@@ -111,7 +121,7 @@ function CardSettings({
   images: Images;
 }) {
   const t = useT();
-  const vars = cardVars(t, sample, kind);
+  const text = useCardText(sample, kind);
   return (
     <>
       <Field label={t('Look')}>
@@ -127,15 +137,10 @@ function CardSettings({
           kind={kind}
           design={settings.design}
           onChange={(design) => onChange({ design })}
-          title={fill(settings.cardTitle, vars)}
-          subtitle={fill(settings.cardSubtitle, vars)}
-          titleText={settings.cardTitle}
-          subtitleText={settings.cardSubtitle}
-          onTitleText={(cardTitle) => onChange({ cardTitle })}
-          onSubtitleText={(cardSubtitle) => onChange({ cardSubtitle })}
+          text={text}
           avatarUrl={sample.avatarUrl}
-          imageVersion={images.versions[kind]}
-          onImageVersion={(version) => images.setVersion(kind, version)}
+          versions={images.versions}
+          onVersion={images.setVersion}
         />
       ) : (
         <Fields>
@@ -163,27 +168,31 @@ function CustomCard({
   kind,
   settings,
   sample,
-  version,
+  versions,
 }: {
   kind: CardKind;
   settings: WelcomeConfig['join'] | WelcomeConfig['leave'];
   sample: Sample;
-  version: number | null;
+  versions: ImageVersions;
 }) {
-  const t = useT();
   const { guildId } = useGuild();
-  const vars = cardVars(t, sample, kind);
-  const title = fill(settings.cardTitle, vars);
-  const subtitle = fill(settings.cardSubtitle, vars);
+  const text = useCardText(sample, kind);
+  const url = (slot: string) => {
+    const version = versions[welcomeAssetKey(kind, slot)];
+    return version ? `/g/${guildId}/welcome/image/${kind}/${slot}?v=${version}` : null;
+  };
+  const imageUrls: Record<string, string | null> = { background: url('background') };
+  for (const element of settings.design.elements) {
+    if (element.type === 'image') imageUrls[element.id] = url(element.id);
+  }
   return (
     <div style={{ width: '100%', maxWidth: 420 }}>
       <CardCanvas
         design={settings.design}
-        title={title}
-        subtitle={subtitle}
+        text={text}
         avatarUrl={sample.avatarUrl}
-        imageUrl={version ? `/g/${guildId}/welcome/background/${kind}?v=${version}` : null}
-        label={`${title}, ${subtitle}`}
+        imageUrls={imageUrls}
+        label={kind === 'join' ? settings.cardTitle : settings.cardSubtitle}
       />
     </div>
   );
@@ -694,7 +703,7 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
                       kind="join"
                       settings={value.join}
                       sample={sample}
-                      version={versions.join}
+                      versions={versions}
                     />
                   ) : value.join.card ? (
                     <Card
@@ -733,7 +742,7 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
                       kind="leave"
                       settings={value.leave}
                       sample={sample}
-                      version={versions.leave}
+                      versions={versions}
                     />
                   ) : value.leave.card ? (
                     <Card
@@ -768,7 +777,13 @@ export function WelcomeForm({
   const [versions, setVersions] = useState(imageVersions);
   const images: Images = {
     versions,
-    setVersion: (kind, version) => setVersions((current) => ({ ...current, [kind]: version })),
+    setVersion: (key, version) =>
+      setVersions((current) => {
+        const next = { ...current };
+        if (version === null) delete next[key];
+        else next[key] = version;
+        return next;
+      }),
   };
   const quiet = recent.joined === 0 && recent.accepted === 0 && recent.quickLeaves === 0;
   return (

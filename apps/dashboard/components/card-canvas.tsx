@@ -3,95 +3,120 @@
 import {
   type CardBox,
   type CardDesign,
-  type CardElementKey,
-  cardFontFamilies,
-  cardFontFiles,
-  cardFonts,
-  cardFontWeight,
+  cardFont,
+  cardFontFace,
   cardSize,
   drawCard,
 } from '@maxwell/core/cards/design';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const SCALE = 1.2;
+const FALLBACK = 'cairo';
 
-export type CardBoxes = Record<CardElementKey, CardBox | null>;
+export type CardBoxes = Record<string, CardBox>;
 
-let fontsLoading: Promise<void> | null = null;
+const loaded = new Map<string, Promise<void>>();
 
-function loadFonts(): Promise<void> {
-  fontsLoading ??= Promise.all(
-    cardFonts.flatMap((font) =>
-      (['regular', 'bold'] as const).map(async (weight) => {
-        const face = new FontFace(
-          cardFontFamilies[font],
-          `url(/card-fonts/${cardFontFiles[font][weight]})`,
-          { weight: String(cardFontWeight(font, weight)) },
-        );
-        document.fonts.add(await face.load());
-      }),
-    ),
-  )
-    .then(() => undefined)
+export function loadCardFont(id: string, weight: 'regular' | 'bold'): Promise<void> {
+  const face = cardFontFace(id, weight);
+  const known = loaded.get(face.file);
+  if (known) return known;
+  const font = new FontFace(cardFont(id).family, `url(/card-fonts/${face.file})`, {
+    weight: String(face.weight),
+  });
+  const done = font
+    .load()
+    .then((ready) => {
+      document.fonts.add(ready);
+    })
     .catch(() => undefined);
-  return fontsLoading;
+  loaded.set(face.file, done);
+  return done;
 }
 
-export function useLoadedImage(url: string | null): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  useEffect(() => {
-    if (!url) {
-      setImage(null);
-      return;
+function useFonts(design: CardDesign): number {
+  const [version, setVersion] = useState(0);
+  const wanted = useMemo(() => {
+    const keys = new Set<string>([`${FALLBACK}:regular`, `${FALLBACK}:bold`]);
+    for (const element of design.elements) {
+      if (element.type === 'text') keys.add(`${element.font}:${element.weight}`);
     }
-    let live = true;
-    const next = new Image();
-    next.decoding = 'async';
-    next.onload = () => {
-      if (live) setImage(next);
-    };
-    next.onerror = () => {
-      if (live) setImage(null);
-    };
-    next.src = url;
-    return () => {
-      live = false;
-    };
-  }, [url]);
-  return image;
-}
-
-export function CardCanvas({
-  design,
-  title,
-  subtitle,
-  avatarUrl,
-  imageUrl,
-  label,
-  onBoxes,
-}: {
-  design: CardDesign;
-  title: string;
-  subtitle: string;
-  avatarUrl: string | null;
-  imageUrl: string | null;
-  label: string;
-  onBoxes?: (boxes: CardBoxes) => void;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [fonts, setFonts] = useState(0);
-  const avatar = useLoadedImage(avatarUrl);
-  const background = useLoadedImage(design.background === 'image' ? imageUrl : null);
+    return [...keys].sort().join(',');
+  }, [design.elements]);
 
   useEffect(() => {
     let live = true;
-    loadFonts().then(() => {
-      if (live) setFonts((count) => count + 1);
+    const jobs = wanted.split(',').map((key) => {
+      const [id = 'display', weight] = key.split(':');
+      return loadCardFont(id, weight === 'bold' ? 'bold' : 'regular');
+    });
+    Promise.all(jobs).then(() => {
+      if (live) setVersion((count) => count + 1);
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [wanted]);
+  return version;
+}
+
+export function useLoadedImages(
+  urls: Readonly<Record<string, string | null>>,
+): Record<string, HTMLImageElement | null> {
+  const [images, setImages] = useState<Record<string, HTMLImageElement | null>>({});
+  const key = JSON.stringify(urls);
+
+  useEffect(() => {
+    const wanted = JSON.parse(key) as Record<string, string | null>;
+    let live = true;
+    setImages((current) => {
+      const next: Record<string, HTMLImageElement | null> = {};
+      for (const [slot, url] of Object.entries(wanted)) {
+        const have = current[slot];
+        next[slot] = url && have?.dataset.url === url ? have : null;
+      }
+      return next;
+    });
+    for (const [slot, url] of Object.entries(wanted)) {
+      if (!url) continue;
+      const image = new Image();
+      image.decoding = 'async';
+      image.dataset.url = url;
+      image.onload = () => {
+        if (live) setImages((current) => ({ ...current, [slot]: image }));
+      };
+      image.src = url;
+    }
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return images;
+}
+
+const prepare = (text: string, font: string) => ({
+  text,
+  font: `${font}, "${cardFont(FALLBACK).family}"`,
+});
+
+export function CardCanvas({
+  design,
+  text,
+  avatarUrl,
+  imageUrls,
+  label,
+  onBoxes,
+}: {
+  design: CardDesign;
+  text: (content: string) => string;
+  avatarUrl: string | null;
+  imageUrls: Readonly<Record<string, string | null>>;
+  label: string;
+  onBoxes?: (boxes: CardBoxes) => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const fonts = useFonts(design);
+  const images = useLoadedImages({ ...imageUrls, $avatar: avatarUrl });
 
   useEffect(() => {
     const canvas = ref.current;
@@ -105,11 +130,17 @@ export function CardCanvas({
     const boxes = drawCard<HTMLImageElement>(
       ctx,
       design,
-      { title, subtitle, avatar, background },
+      {
+        text,
+        avatar: images.$avatar ?? null,
+        background: images.background ?? null,
+        images,
+        prepare,
+      },
       SCALE,
     );
     onBoxes?.(boxes);
-  }, [design, title, subtitle, avatar, background, fonts, onBoxes]);
+  }, [design, text, images, fonts, onBoxes]);
 
   return (
     <canvas

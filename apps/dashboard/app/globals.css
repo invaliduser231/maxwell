@@ -1153,3 +1153,95 @@ a.mx-popover-item:hover {
 .mx-contents {
   display: contents;
 }
+
+.mx-card-stage {
+  position: sticky;
+  top: var(--mx-topbar);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 8px;
+  background: var(--mx-panel);
+}
+.mx-card-handle {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  touch-action: none;
+  outline: none;
+}
+.mx-card-handle::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.mx-card-handle:hover,
+.mx-card-handle:focus-visible {
+  border-color: rgba(244, 244, 242, 0.45);
+}
+.mx-card-handle-on,
+.mx-card-handle-on:hover {
+  border: 2px solid #f4f4f2;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.mx-card-knob {
+  position: absolute;
+  right: -11px;
+  bottom: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f4f4f2;
+  border: 3px solid var(--mx-north);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.mx-card-guide {
+  position: absolute;
+  background: var(--mx-north);
+  pointer-events: none;
+}
+.mx-card-guide-x {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+.mx-card-guide-y {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+.mx-card-layers {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.mx-card-layers .mx-chip {
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mx-muted);
+  cursor: pointer;
+  min-height: 32px;
+  padding: 4px 12px;
+}
+.mx-card-layers .mx-chip[aria-pressed="true"] {
+  background: #f4f4f2;
+  color: #17171b;
+}
+@media (max-width: 720px) {
+  .mx-card-knob {
+    width: 28px;
+    height: 28px;
+    right: -14px;
+    bottom: -14px;
+  }
+  .mx-card-handle::before {
+    inset: -14px;
+  }
+}
