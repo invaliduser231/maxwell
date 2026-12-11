@@ -112,6 +112,8 @@ export function mergeRole(
     permissions: live.permissions,
     hoist: live.hoist ?? saved.hoist,
     mentionable: live.mentionable ?? saved.mentionable,
+    icon: live.icon !== undefined ? live.icon : saved.icon,
+    unicodeEmoji: live.unicodeEmoji !== undefined ? live.unicodeEmoji : saved.unicodeEmoji,
   };
 }
 

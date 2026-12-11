@@ -51,6 +51,8 @@ export interface RoleRef {
   managed: boolean;
   hoist: boolean;
   mentionable: boolean;
+  icon?: string | null;
+  unicodeEmoji?: string | null;
 }
 
 export interface RawOverwrite {
@@ -334,6 +336,13 @@ export interface RoleInput {
   permissionBits?: string;
   hoist?: boolean;
   mentionable?: boolean;
+  unicodeEmoji?: string | null;
+  iconFrom?: RoleIconSource | null;
+}
+
+export interface RoleIconSource {
+  roleId: string;
+  hash: string;
 }
 
 export interface RoleEdit extends Partial<RoleInput> {

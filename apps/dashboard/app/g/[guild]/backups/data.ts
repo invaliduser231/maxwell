@@ -142,6 +142,8 @@ function fieldText(t: Translator, change: FieldChange, channel: boolean): string
       return change.after ? t('now shown separately') : t('no longer shown separately');
     case 'mentionable':
       return change.after ? t('now mentionable') : t('no longer mentionable');
+    case 'icon':
+      return t('icon changed');
     case 'parentId':
       return t('moved to another category');
     case 'type':

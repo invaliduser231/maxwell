@@ -10,6 +10,9 @@ import {
   executeRestore,
   mapOverwrites,
   planRestore,
+  roleEditInput,
+  roleFields,
+  roleInput,
   roleUndoEdit,
   undoPayload,
 } from '../../src/modules/backups/restore.js';
@@ -610,6 +613,51 @@ describe('undo payloads', () => {
       }),
     ).toEqual({ id: '3', edit: { name: 'Staff', permissionBits: '8', position: 4 } });
     expect(roleUndoEdit({ state: { id: '3' }, fields: [] })).toBeNull();
+    expect(
+      roleUndoEdit({ state: { id: '3', unicodeEmoji: null, icon: 'abc' }, fields: ['icon'] }),
+    ).toEqual({ id: '3', edit: { iconFrom: { roleId: '3', hash: 'abc' } } });
+  });
+});
+
+describe('role icons', () => {
+  const base = {
+    id: '3',
+    name: 'Staff',
+    color: 0,
+    position: 2,
+    permissions: '0',
+    hoist: false,
+    mentionable: false,
+  };
+
+  it('ignores icons in snapshots taken before they were captured', () => {
+    const live = roleRef('3', 'Staff', 2, '0', { unicodeEmoji: '🔥' });
+    expect(roleFields(base, live, false, false)).toEqual([]);
+  });
+
+  it('notices a changed or removed icon', () => {
+    const saved = { ...base, icon: null, unicodeEmoji: '🔥' };
+    expect(roleFields(saved, roleRef('3', 'Staff', 2), false, false)).toEqual(['icon']);
+    expect(
+      roleFields(saved, roleRef('3', 'Staff', 2, '0', { unicodeEmoji: '🔥' }), false, false),
+    ).toEqual([]);
+    const image = { ...base, icon: 'hash1', unicodeEmoji: null };
+    expect(
+      roleFields(image, roleRef('3', 'Staff', 2, '0', { icon: 'hash2' }), false, false),
+    ).toEqual(['icon']);
+  });
+
+  it('brings icons back on new and edited roles', () => {
+    expect(roleInput({ ...base, icon: null, unicodeEmoji: '🔥' }).unicodeEmoji).toBe('🔥');
+    expect(roleInput({ ...base, icon: 'hash1', unicodeEmoji: null }).iconFrom).toEqual({
+      roleId: '3',
+      hash: 'hash1',
+    });
+    expect(roleInput({ ...base, icon: null, unicodeEmoji: null })).not.toHaveProperty('iconFrom');
+    expect(roleEditInput({ ...base, icon: null, unicodeEmoji: null }, ['icon'])).toEqual({
+      unicodeEmoji: null,
+      iconFrom: null,
+    });
   });
 });
 

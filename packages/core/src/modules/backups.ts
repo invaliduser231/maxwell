@@ -91,6 +91,8 @@ export interface SnapshotRole {
   permissions: string;
   hoist: boolean | null;
   mentionable: boolean | null;
+  icon?: string | null;
+  unicodeEmoji?: string | null;
 }
 
 export interface SnapshotChannel {
@@ -260,6 +262,13 @@ function fieldChanges<T extends object>(
   return out;
 }
 
+function iconChange(before: SnapshotRole, after: SnapshotRole): FieldChange | null {
+  if (before.unicodeEmoji === undefined || after.unicodeEmoji === undefined) return null;
+  const a = before.unicodeEmoji ?? before.icon ?? null;
+  const b = after.unicodeEmoji ?? after.icon ?? null;
+  return a === b ? null : { field: 'icon', before: a, after: b };
+}
+
 function overwriteChanges(
   before: SnapshotOverwrite[] | null,
   after: SnapshotOverwrite[] | null,
@@ -314,6 +323,8 @@ export function diffSnapshots(before: SnapshotData, after: SnapshotData): Snapsh
     const changes = complete
       ? fieldChanges(a, b, ['id', 'name', 'color', ...roleExtras])
       : fieldChanges(a, b, ['id', 'name', 'color'], roleExtras);
+    const icon = iconChange(a, b);
+    if (icon) changes.push(icon);
     const delta = permissionDelta(a.permissions, b.permissions);
     const permissions = emptyDelta(delta) ? null : delta;
     if (changes.length > 0 || permissions) {

@@ -94,6 +94,16 @@ describe('diffSnapshots', () => {
     expect(diff.roles).toEqual({ added: [], removed: [], changed: [] });
   });
 
+  it('reports role icon changes only when both snapshots have them', () => {
+    const before = snapshot({ roles: [role('1', 'Mod', [], { icon: null, unicodeEmoji: '🔥' })] });
+    const after = snapshot({ roles: [role('1', 'Mod', [], { icon: 'abc', unicodeEmoji: null })] });
+    expect(diffSnapshots(before, after).roles.changed[0]?.changes).toEqual([
+      { field: 'icon', before: '🔥', after: 'abc' },
+    ]);
+    const old = snapshot({ roles: [role('1', 'Mod')] });
+    expect(diffSnapshots(old, after).total).toBe(0);
+  });
+
   it('finds added, removed and changed roles', () => {
     const before = snapshot({
       roles: [role('1', 'Mod', ['BanMembers']), role('2', 'Old'), role('4', 'Same')],

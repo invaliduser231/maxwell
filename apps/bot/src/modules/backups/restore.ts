@@ -33,7 +33,14 @@ export type ChannelField =
   | 'rateLimitPerUser'
   | 'overwrites';
 
-export type RoleField = 'name' | 'color' | 'permissions' | 'hoist' | 'mentionable' | 'position';
+export type RoleField =
+  | 'name'
+  | 'color'
+  | 'permissions'
+  | 'hoist'
+  | 'mentionable'
+  | 'icon'
+  | 'position';
 
 export interface ChannelState {
   id: string;
@@ -52,6 +59,8 @@ export interface RoleState {
   permissions: string;
   hoist: boolean;
   mentionable: boolean;
+  icon: string | null;
+  unicodeEmoji: string | null;
   position: number;
 }
 
@@ -124,6 +133,8 @@ export function roleState(role: RoleRef): RoleState {
     permissions: /^\d+$/.test(role.permissions) ? role.permissions : '0',
     hoist: role.hoist,
     mentionable: role.mentionable,
+    icon: role.icon ?? null,
+    unicodeEmoji: role.unicodeEmoji ?? null,
     position: role.position,
   };
 }
@@ -194,6 +205,7 @@ export function roleFields(
   if (source.mentionable !== null && source.mentionable !== live.mentionable) {
     fields.push('mentionable');
   }
+  if (iconDrift(source, live)) fields.push('icon');
   if (moved) fields.push('position');
   return fields;
 }
@@ -397,6 +409,21 @@ export function mapOverwrites(
   return out;
 }
 
+function iconDrift(source: SnapshotRole, live: RoleRef): boolean {
+  if (source.unicodeEmoji === undefined) return false;
+  if ((source.unicodeEmoji ?? null) !== (live.unicodeEmoji ?? null)) return true;
+  return (source.icon ?? null) !== (live.icon ?? null);
+}
+
+function iconInput(
+  source: Pick<RoleState, 'id' | 'icon' | 'unicodeEmoji'> | SnapshotRole,
+  clear: boolean,
+): Pick<RoleInput, 'unicodeEmoji' | 'iconFrom'> {
+  if (source.unicodeEmoji) return { unicodeEmoji: source.unicodeEmoji };
+  if (source.icon) return { iconFrom: { roleId: source.id, hash: source.icon } };
+  return clear ? { unicodeEmoji: null, iconFrom: null } : {};
+}
+
 export function roleInput(role: SnapshotRole): RoleInput {
   return {
     name: role.name.slice(0, 100) || 'role',
@@ -405,6 +432,7 @@ export function roleInput(role: SnapshotRole): RoleInput {
     permissionBits: role.permissions,
     hoist: role.hoist ?? false,
     mentionable: role.mentionable ?? false,
+    ...iconInput(role, false),
   };
 }
 
@@ -426,6 +454,9 @@ export function roleEditInput(source: RoleState | SnapshotRole, fields: readonly
         break;
       case 'mentionable':
         edit.mentionable = source.mentionable ?? false;
+        break;
+      case 'icon':
+        Object.assign(edit, iconInput(source, true));
         break;
       case 'position':
         edit.position = source.position;
@@ -690,7 +721,9 @@ export function roleUndoEdit(entry: unknown): { id: string; edit: RoleEdit } | n
   const state = entry.state;
   if (typeof state.id !== 'string') return null;
   const fields = entry.fields.filter((field): field is RoleField =>
-    ['name', 'color', 'permissions', 'hoist', 'mentionable', 'position'].includes(field as string),
+    ['name', 'color', 'permissions', 'hoist', 'mentionable', 'icon', 'position'].includes(
+      field as string,
+    ),
   );
   const restored: RoleState = {
     id: state.id,
@@ -699,6 +732,8 @@ export function roleUndoEdit(entry: unknown): { id: string; edit: RoleEdit } | n
     permissions: typeof state.permissions === 'string' ? state.permissions : '0',
     hoist: state.hoist === true,
     mentionable: state.mentionable === true,
+    icon: typeof state.icon === 'string' ? state.icon : null,
+    unicodeEmoji: typeof state.unicodeEmoji === 'string' ? state.unicodeEmoji : null,
     position: typeof state.position === 'number' ? state.position : 0,
   };
   const usable = fields.filter((field) => field !== 'name' || restored.name.length > 0);

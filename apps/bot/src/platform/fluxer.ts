@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import {
+  CDN_URL,
   Client,
   EmbedBuilder,
   Events,
@@ -35,6 +36,7 @@ import type {
   PlatformEvents,
   ReactionEvent,
   RoleEdit,
+  RoleIconSource,
   RoleInput,
   RoleRef,
   UserRef,
@@ -809,11 +811,41 @@ export class FluxerPlatform implements Platform {
           permissions: input.permissionBits ?? bits(input.permissions ?? []),
           hoist: input.hoist ?? false,
           mentionable: input.mentionable ?? false,
+          ...(await this.#roleIcon(input)),
         },
         headers: auditReason(reason),
       },
     );
     return role.id;
+  }
+
+  async #roleIcon(
+    input: Pick<RoleInput, 'unicodeEmoji' | 'iconFrom'>,
+  ): Promise<Record<string, string | null>> {
+    if (input.unicodeEmoji) return { unicode_emoji: input.unicodeEmoji };
+    if (input.iconFrom) {
+      const image = await this.#iconImage(input.iconFrom);
+      return image ? { icon: image } : {};
+    }
+    const out: Record<string, string | null> = {};
+    if (input.unicodeEmoji === null) out.unicode_emoji = null;
+    if (input.iconFrom === null) out.icon = null;
+    return out;
+  }
+
+  async #iconImage(source: RoleIconSource): Promise<string | null> {
+    const base = (this.#client.instance?.endpoints?.media ?? CDN_URL).replace(/\/+$/, '');
+    const url = `${base}/role-icons/${snowflake(source.roleId)}/${encodeURIComponent(source.hash)}.png?size=256`;
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) return null;
+      const data = Buffer.from(await response.arrayBuffer());
+      if (data.length === 0 || data.length > 256 * 1024) return null;
+      return `data:image/png;base64,${data.toString('base64')}`;
+    } catch (error) {
+      this.#log.debug({ err: error, role: source.roleId }, 'role icon download failed');
+      return null;
+    }
   }
 
   async editRole(guildId: string, roleId: string, input: RoleEdit, reason?: string): Promise<void> {
@@ -826,6 +858,7 @@ export class FluxerPlatform implements Platform {
         permissions,
         hoist: input.hoist,
         mentionable: input.mentionable,
+        ...(await this.#roleIcon(input)),
       },
       headers: auditReason(reason),
     });
@@ -1063,6 +1096,8 @@ function toRoleRef(role: Role): RoleRef {
     managed: false,
     hoist: role.hoist,
     mentionable: role.mentionable,
+    icon: role.icon ?? null,
+    unicodeEmoji: role.unicodeEmoji ?? null,
   };
 }
 

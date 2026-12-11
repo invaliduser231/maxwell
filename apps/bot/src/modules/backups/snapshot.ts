@@ -30,6 +30,8 @@ export function toSnapshotRole(role: RoleRef): SnapshotRole {
     permissions: bitString(role.permissions),
     hoist: typeof role.hoist === 'boolean' ? role.hoist : null,
     mentionable: typeof role.mentionable === 'boolean' ? role.mentionable : null,
+    icon: role.icon ?? null,
+    unicodeEmoji: role.unicodeEmoji ?? null,
   };
 }
 
