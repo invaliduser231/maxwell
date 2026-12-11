@@ -67,6 +67,7 @@ export const findingKeys = [
   'modRoles',
   'securityLog',
   'modLog',
+  'visitors',
 ] as const;
 
 export type FindingKey = (typeof findingKeys)[number];
@@ -92,6 +93,39 @@ export interface HealthInput {
   security: { enabled: boolean; config: SecurityConfig };
   automod: { enabled: boolean; config: AutomodConfig };
   moderation: { enabled: boolean; config: ModerationConfig };
+  visitors?: Visitors | null;
+}
+
+export interface Visitors {
+  enabled: boolean;
+  channels: readonly string[];
+}
+
+export interface VisitorChannel {
+  name: string;
+  type: number;
+  overwrites: readonly { id: string; allow: string; deny: string }[] | null;
+}
+
+const VIEW_CHANNEL = 1n << 10n;
+const CATEGORY = 4;
+
+export function visitorChannels(
+  guildId: string,
+  everyone: string | null,
+  channels: readonly VisitorChannel[],
+): string[] {
+  const base = permissionValue(everyone ?? '0');
+  const open = (base & (VIEW_CHANNEL | checkPermissions.Administrator)) !== 0n;
+  return channels
+    .filter((channel) => channel.type !== CATEGORY)
+    .filter((channel) => {
+      const own = channel.overwrites?.find((overwrite) => overwrite.id === guildId);
+      if (!own) return open;
+      if (permissionValue(own.deny) & VIEW_CHANNEL) return false;
+      return open || (permissionValue(own.allow) & VIEW_CHANNEL) !== 0n;
+    })
+    .map((channel) => channel.name);
 }
 
 export interface Finding {
@@ -257,6 +291,18 @@ export function securityHealth(input: HealthInput): Health {
     findings.push(finding('modLog', 'low', { fixable: security.config.logChannelId !== null }));
   }
 
+  const visitors = input.visitors;
+  if (
+    visitors?.enabled &&
+    visitors.channels.length > 0 &&
+    security.enabled &&
+    security.config.verification.enabled
+  ) {
+    findings.push(
+      finding('visitors', 'low', { names: [...visitors.channels], fixable: false, safe: false }),
+    );
+  }
+
   const order = (entry: Finding) => severities.indexOf(entry.severity);
   const sorted = findings
     .map((entry, index) => ({ entry, index }))
@@ -369,6 +415,7 @@ const fixSummaries: Record<FindingKey, string> = {
   modRoles: 'added mod roles to Moderation',
   securityLog: 'set the Security log channel',
   modLog: 'set the Moderation log channel',
+  visitors: 'closed the community to visitors',
 };
 
 export function fixSummary(keys: readonly FindingKey[]): string {

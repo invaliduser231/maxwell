@@ -228,6 +228,7 @@ export interface GuildRef {
   name: string;
   memberCount: number | null;
   iconUrl: string | null;
+  features?: string[];
 }
 
 export interface JoinSource {

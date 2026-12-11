@@ -7,12 +7,20 @@ import {
   type Health,
   type HealthInput,
   securityHealth,
+  visitorChannels,
 } from '@maxwell/core/modules/security-check';
 import { SecurityStore } from '@maxwell/core/stores/security';
 import { ShieldStore } from '@maxwell/core/stores/shield';
 import type { z } from 'zod';
 import { db } from '@/lib/db';
-import { botRoleIds, type GuildRole, guildRoles, PERMISSION } from '@/lib/fluxer';
+import {
+  botRoleIds,
+  botVisitorView,
+  type GuildRole,
+  guildRoles,
+  PERMISSION,
+  type VisitorView,
+} from '@/lib/fluxer';
 import { people, personOf } from '@/lib/people';
 
 const DANGEROUS =
@@ -91,7 +99,9 @@ function healthInput(
   roles: GuildRole[],
   mine: string[] | null,
   states: { security: ModuleState; automod: ModuleState; moderation: ModuleState },
+  visitors: VisitorView | null,
 ): HealthInput {
+  const everyone = roles.find((role) => role.id === guildId)?.permissions ?? null;
   return {
     guildId,
     roles,
@@ -102,26 +112,33 @@ function healthInput(
       enabled: states.moderation.enabled,
       config: parse(moderationConfig, states.moderation),
     },
+    visitors: visitors
+      ? {
+          enabled: visitors.features.includes('VISITS_ENABLED'),
+          channels: visitorChannels(guildId, everyone, visitors.channels),
+        }
+      : null,
   };
 }
 
 export async function loadHealthInput(guildId: string): Promise<HealthInput> {
   const { modules } = db();
-  const [roles, mine, security, automod, moderation] = await Promise.all([
+  const [roles, mine, security, automod, moderation, visitors] = await Promise.all([
     guildRoles(guildId).catch(() => []),
     botRoleIds(guildId),
     modules.state(guildId, 'security'),
     modules.state(guildId, 'automod'),
     modules.state(guildId, 'moderation'),
+    botVisitorView(guildId),
   ]);
-  return healthInput(guildId, roles, mine, { security, automod, moderation });
+  return healthInput(guildId, roles, mine, { security, automod, moderation }, visitors);
 }
 
 export async function securityView(guildId: string): Promise<SecurityView> {
   const { sql, modules } = db();
   const store = new SecurityStore(sql);
   const now = Date.now();
-  const [raid, counts, checks, events, automod, roles, mine, shared, own, moderation] =
+  const [raid, counts, checks, events, automod, roles, mine, shared, own, moderation, visitors] =
     await Promise.all([
       store.activeRaid(guildId),
       store.counts(guildId, new Date(now - 86_400_000)),
@@ -133,6 +150,7 @@ export async function securityView(guildId: string): Promise<SecurityView> {
       new ShieldStore(sql).list(guildId, 50),
       modules.state(guildId, 'security'),
       modules.state(guildId, 'moderation'),
+      botVisitorView(guildId),
     ]);
   const gate = automodConfig.safeParse(automod.config);
   const raidConfig = gate.success ? gate.data.raid : automodConfig.parse({}).raid;
@@ -197,7 +215,7 @@ export async function securityView(guildId: string): Promise<SecurityView> {
       at: event.createdAt.getTime(),
     })),
     health: securityHealth(
-      healthInput(guildId, roles, mine, { security: own, automod, moderation }),
+      healthInput(guildId, roles, mine, { security: own, automod, moderation }, visitors),
     ),
     shield: shared.map((report) => {
       const person = personOf(names, report.userId);

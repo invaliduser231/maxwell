@@ -213,6 +213,7 @@ interface WireGuild {
   permissions?: string;
   member_count?: number;
   approximate_member_count?: number;
+  features?: string[];
 }
 
 export async function userGuilds(accessToken: string): Promise<UserGuild[]> {
@@ -321,6 +322,39 @@ interface WireChannel {
   type: number;
   parent_id?: string | null;
   position?: number;
+  permission_overwrites?: { id: string; allow?: string; deny?: string }[];
+}
+
+export interface VisitorView {
+  features: string[];
+  channels: {
+    name: string;
+    type: number;
+    overwrites: { id: string; allow: string; deny: string }[];
+  }[];
+}
+
+export async function botVisitorView(guildId: string): Promise<VisitorView | null> {
+  try {
+    const [guild, channels] = await Promise.all([
+      bot<WireGuild>(`/guilds/${guildId}`),
+      bot<WireChannel[]>(`/guilds/${guildId}/channels`),
+    ]);
+    return {
+      features: guild.features ?? [],
+      channels: channels.map((channel) => ({
+        name: channel.name ?? '',
+        type: channel.type,
+        overwrites: (channel.permission_overwrites ?? []).map((overwrite) => ({
+          id: overwrite.id,
+          allow: overwrite.allow ?? '0',
+          deny: overwrite.deny ?? '0',
+        })),
+      })),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function guildChannels(guildId: string): Promise<GuildChannel[]> {

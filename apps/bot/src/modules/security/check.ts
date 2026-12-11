@@ -7,9 +7,11 @@ import {
   onlyRemoves,
   securityHealth,
   topPosition,
+  type Visitors,
+  visitorChannels,
 } from '@maxwell/core/modules/security-check';
 import type { Command } from '../../commands/types.js';
-import type { RoleRef } from '../../platform/types.js';
+import type { ChannelRef, GuildRef, RoleRef } from '../../platform/types.js';
 import { lines, subtext } from '../../ui/format.js';
 import { palette } from '../../ui/palette.js';
 import { audit, copy, reasons } from './copy.js';
@@ -25,7 +27,7 @@ function text(value: unknown): string | null {
 
 export async function healthInput(ctx: Ctx, guildId: string): Promise<HealthInput> {
   const { platform, settings } = ctx.services;
-  const [roles, self, security, automod, moderation] = await Promise.all([
+  const [roles, self, security, automod, moderation, guild, channels] = await Promise.all([
     platform.roles(guildId).catch(() => [] as RoleRef[]),
     platform.selfId ? platform.member(guildId, platform.selfId).catch(() => null) : null,
     Promise.all([ctx.enabled(guildId), ctx.config(guildId)]),
@@ -37,6 +39,8 @@ export async function healthInput(ctx: Ctx, guildId: string): Promise<HealthInpu
       settings.enabled(guildId, 'moderation'),
       settings.config(guildId, 'moderation', moderationConfig),
     ]),
+    platform.guild(guildId).catch(() => null),
+    platform.channels(guildId).catch(() => null),
   ]);
   return {
     guildId,
@@ -45,6 +49,25 @@ export async function healthInput(ctx: Ctx, guildId: string): Promise<HealthInpu
     security: { enabled: security[0], config: security[1] },
     automod: { enabled: automod[0], config: automod[1] },
     moderation: { enabled: moderation[0], config: moderation[1] },
+    visitors: visitorsOf(guildId, guild, roles, channels),
+  };
+}
+
+function visitorsOf(
+  guildId: string,
+  guild: GuildRef | null,
+  roles: readonly RoleRef[],
+  channels: readonly ChannelRef[] | null,
+): Visitors | null {
+  if (!guild?.features || !channels) return null;
+  const everyone = roles.find((role) => role.id === guildId)?.permissions ?? null;
+  return {
+    enabled: guild.features.includes('VISITS_ENABLED'),
+    channels: visitorChannels(
+      guildId,
+      everyone,
+      channels.map((channel) => ({ ...channel, name: channel.name ?? '' })),
+    ),
   };
 }
 

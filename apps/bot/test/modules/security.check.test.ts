@@ -10,6 +10,7 @@ import {
   onlyRemoves,
   scoreOf,
   securityHealth,
+  visitorChannels,
 } from '@maxwell/core/modules/security-check';
 import { describe, expect, it } from 'vitest';
 import type { GuildContext } from '../../src/commands/types.js';
@@ -165,6 +166,38 @@ describe('security health', () => {
     ]);
   });
 
+  it('warns when visitors can read channels that the captcha guards', () => {
+    const view = String(1n << 10n);
+    const channels = [
+      { name: 'info', type: 4, overwrites: [] },
+      { name: 'rules', type: 0, overwrites: null },
+      { name: 'staff', type: 0, overwrites: [{ id: guildId, allow: '0', deny: view }] },
+    ];
+    expect(visitorChannels(guildId, view, channels)).toEqual(['rules']);
+    expect(visitorChannels(guildId, '0', channels)).toEqual([]);
+    expect(
+      visitorChannels(guildId, '0', [
+        { name: 'welcome', type: 0, overwrites: [{ id: guildId, allow: view, deny: '0' }] },
+      ]),
+    ).toEqual(['welcome']);
+
+    const open = { enabled: true, channels: ['rules'] };
+    expect(securityHealth(input({ visitors: open })).findings).toEqual([
+      expect.objectContaining({
+        key: 'visitors',
+        severity: 'low',
+        names: ['rules'],
+        fixable: false,
+      }),
+    ]);
+    expect(securityHealth(input({ visitors: { ...open, enabled: false } })).findings).toEqual([]);
+    const noCaptcha = input({ visitors: open });
+    noCaptcha.security.config.verification.enabled = false;
+    expect(securityHealth(noCaptcha).findings.map((entry) => entry.key)).toEqual([
+      'verificationOff',
+    ]);
+  });
+
   it('never drops below zero', () => {
     expect(
       scoreOf(
@@ -284,7 +317,13 @@ describe('security check command', () => {
       enabled: async () => true,
       config: async () => securityConfig.parse({}),
       services: {
-        platform: { selfId: null, roles: async () => [], member: async () => null },
+        platform: {
+          selfId: null,
+          roles: async () => [],
+          member: async () => null,
+          guild: async () => null,
+          channels: async () => [],
+        },
         settings: {
           enabled: async () => true,
           config: async (

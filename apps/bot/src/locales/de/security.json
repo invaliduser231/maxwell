@@ -177,7 +177,8 @@
       "adminRoles": "{count, plural, one {# Rolle gibt} other {# Rollen geben}} Administrator: {roles}.",
       "modRoles": "In Moderation nicht als Mod-Rollen eingetragen: {roles}.",
       "securityLog": "Security hat keinen Log-Kanal.",
-      "modLog": "Moderation hat keinen Log-Kanal."
+      "modLog": "Moderation hat keinen Log-Kanal.",
+      "visitors": "Besucher können {count, plural, one {# Kanal} other {# Kanäle}} lesen, ohne beizutreten oder das Captcha zu lösen: {channels}."
     }
   },
   "commands": {

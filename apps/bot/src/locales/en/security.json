@@ -177,7 +177,8 @@
       "adminRoles": "{count, plural, one {# role} other {# roles}} grant Administrator: {roles}.",
       "modRoles": "Not set as mod roles in Moderation: {roles}.",
       "securityLog": "Security has no log channel.",
-      "modLog": "Moderation has no log channel."
+      "modLog": "Moderation has no log channel.",
+      "visitors": "Visitors can read {count, plural, one {# channel} other {# channels}} without joining or passing the captcha: {channels}."
     }
   },
   "commands": {

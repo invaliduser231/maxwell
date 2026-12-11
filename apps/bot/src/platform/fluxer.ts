@@ -1145,6 +1145,7 @@ function toGuildRef(guild: Guild): GuildRef {
     name: guild.name,
     memberCount: guild.memberCount,
     iconUrl: guild.iconURL({ size: 128 }),
+    features: (guild.features ?? []).map(String),
   };
 }
 

@@ -135,6 +135,14 @@ export function findingCopy(t: Translator, finding: Finding): { title: string; s
           ? t.raw('Fix uses the Security log channel.')
           : t.raw('Mod actions are not posted anywhere.'),
       };
+    case 'visitors':
+      return {
+        title: t.raw('Visitors can read {count} channels', { count: names.length }),
+        sub: t.raw(
+          'They skip the captcha. Turn off visits in the Fluxer community settings or hide {channels} from @everyone.',
+          { channels: t.list(names.slice(0, 3).map((name) => `#${name}`)) },
+        ),
+      };
   }
 }
 

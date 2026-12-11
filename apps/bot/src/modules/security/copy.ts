@@ -168,6 +168,11 @@ export const copy = catalog('security', en, (m) => ({
         m.check.findings.modRoles({ roles: andList(names.slice(0, 5)) }),
       securityLog: () => m.check.findings.securityLog(),
       modLog: () => m.check.findings.modLog(),
+      visitors: (names: readonly string[]) =>
+        m.check.findings.visitors({
+          count: names.length,
+          channels: andList(names.slice(0, 3).map((name) => `#${name}`)),
+        }),
     },
   },
   replies: {

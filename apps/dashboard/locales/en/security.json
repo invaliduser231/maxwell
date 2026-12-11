@@ -178,6 +178,8 @@
   "No Security log channel": "No Security log channel",
   "Fix uses the Moderation log channel.": "Fix uses the Moderation log channel.",
   "Raids and nukes are not posted anywhere.": "Raids and nukes are not posted anywhere.",
+  "Visitors can read {count} channels": "Visitors can read {count} channels",
+  "They skip the captcha. Turn off visits in the Fluxer community settings or hide {channels} from @everyone.": "They skip the captcha. Turn off visits in the Fluxer community settings or hide {channels} from @everyone.",
   "No Moderation log channel": "No Moderation log channel",
   "Fix uses the Security log channel.": "Fix uses the Security log channel.",
   "Mod actions are not posted anywhere.": "Mod actions are not posted anywhere.",

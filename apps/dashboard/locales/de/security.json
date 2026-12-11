@@ -178,6 +178,8 @@
   "No Security log channel": "Kein Log-Kanal für Security",
   "Fix uses the Moderation log channel.": "Beheben nimmt den Log-Kanal von Moderation.",
   "Raids and nukes are not posted anywhere.": "Raids und Nukes werden nirgends gemeldet.",
+  "Visitors can read {count} channels": "Besucher können {count} Kanäle lesen",
+  "They skip the captcha. Turn off visits in the Fluxer community settings or hide {channels} from @everyone.": "Sie umgehen das Captcha. Schalte Besuche in den Community-Einstellungen von Fluxer aus oder verstecke {channels} vor @everyone.",
   "No Moderation log channel": "Kein Log-Kanal für Moderation",
   "Fix uses the Security log channel.": "Beheben nimmt den Log-Kanal von Security.",
   "Mod actions are not posted anywhere.": "Mod-Aktionen werden nirgends gemeldet.",
