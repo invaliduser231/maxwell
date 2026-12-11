@@ -305,6 +305,16 @@ export async function botGuild(guildId: string): Promise<GuildInfo | null> {
   }
 }
 
+export async function botBanned(guildId: string, userId: string): Promise<boolean | null> {
+  try {
+    await call<unknown>(`/guilds/${guildId}/bans/${userId}`, `Bot ${env().FLUXER_TOKEN}`);
+    return true;
+  } catch (error) {
+    if (error instanceof FluxerError && error.status === 404) return false;
+    return null;
+  }
+}
+
 interface WireChannel {
   id: string;
   name?: string | null;
