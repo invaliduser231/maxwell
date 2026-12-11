@@ -1,6 +1,12 @@
 import { type Actor, cancel, type Job } from '@maxwell/core';
-import { type PollInput, type PollRow, PollStore } from '@maxwell/core/stores/events';
-import type { Permission, ReactionEvent } from '../../platform/types.js';
+import type { EventsConfig } from '@maxwell/core/modules/events';
+import {
+  type PollInput,
+  type PollResults,
+  type PollRow,
+  PollStore,
+} from '@maxwell/core/stores/events';
+import { NATIVE_POLL_LIMITS, type Permission, type ReactionEvent } from '../../platform/types.js';
 import { type EventsContext, keys, refreshSlot } from './config.js';
 import { audit, copy } from './copy.js';
 import { numberEmojis, optionIndex } from './emoji.js';
@@ -24,6 +30,37 @@ export function pollPermissions(anonymous: boolean): Permission[] {
     'ReadMessageHistory',
   ];
   return anonymous ? [...base, 'ManageMessages'] : base;
+}
+
+const HOUR = 3_600_000;
+
+export function fitsNative(poll: Pick<PollRow, 'question' | 'options'>): boolean {
+  return (
+    poll.question.trim().length > 0 &&
+    poll.question.length <= NATIVE_POLL_LIMITS.question &&
+    poll.options.length <= NATIVE_POLL_LIMITS.answers &&
+    poll.options.every(
+      (option) => option.trim().length > 0 && option.length <= NATIVE_POLL_LIMITS.answer,
+    )
+  );
+}
+
+export function nativeHours(endsAt: Date | null, now: number): number {
+  if (!endsAt) return NATIVE_POLL_LIMITS.hours;
+  const hours = Math.ceil((endsAt.getTime() - now) / HOUR);
+  return Math.min(Math.max(hours, 1), NATIVE_POLL_LIMITS.hours);
+}
+
+export function votersByUser(answers: readonly (readonly string[])[]): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const [option, users] of answers.entries()) {
+    for (const userId of users) {
+      const list = out.get(userId);
+      if (list) list.push(option);
+      else out.set(userId, [option]);
+    }
+  }
+  return out;
 }
 
 export class PollService {
@@ -70,6 +107,19 @@ export class PollService {
       poll.endsAt && poll.endsAt.getTime() <= Date.now()
         ? new Date(Date.now() + 60_000)
         : poll.endsAt;
+    const native = await this.#sendNative(poll, channelId, endsAt, config);
+    if (native) {
+      const opened = await this.store.open(poll.id, channelId, native.messageId, true);
+      if (!opened) return { ok: false, reason: 'state' };
+      await this.ctx.schedule('poll.close', {
+        guildId,
+        runAt: native.closeAt,
+        dedupeKey: keys.pollClose(poll.id),
+        payload: { pollId: poll.id },
+      });
+      return { ok: true, poll: opened };
+    }
+
     const shown = { ...poll, endsAt, status: 'open' as const };
     const empty = { counts: poll.options.map(() => 0), voters: 0, votes: 0 };
     const messageId = await platform.send(channelId, { embeds: [pollEmbed(shown, empty)] });
@@ -91,6 +141,79 @@ export class PollService {
       });
     }
     return { ok: true, poll: opened };
+  }
+
+  async #sendNative(
+    poll: PollRow,
+    channelId: string,
+    endsAt: Date | null,
+    config: EventsConfig,
+  ): Promise<{ messageId: string; closeAt: Date } | null> {
+    if (!config.nativePolls || !fitsNative(poll)) return null;
+    const { platform, log } = this.ctx.services;
+    if (!(await platform.pollsAvailable(poll.guildId).catch(() => false))) return null;
+    const now = Date.now();
+    const hours = nativeHours(endsAt, now);
+    try {
+      const messageId = await platform.sendPoll(channelId, {
+        question: poll.question,
+        answers: poll.options,
+        hours,
+        multiple: poll.multiple,
+        anonymous: poll.anonymous,
+      });
+      return { messageId, closeAt: endsAt ?? new Date(now + hours * HOUR) };
+    } catch (error) {
+      log.info({ err: error, guild: poll.guildId }, 'native poll failed, using reactions');
+      return null;
+    }
+  }
+
+  async #collectNative(poll: PollRow): Promise<PollResults | null> {
+    if (!poll.channelId || !poll.messageId) return null;
+    const { platform } = this.ctx.services;
+    const answers: string[][] = [];
+    for (const index of poll.options.keys()) {
+      const voters = await platform.pollVoters(poll.channelId, poll.messageId, index + 1);
+      if (!voters) {
+        const counts = await platform.pollCounts(
+          poll.channelId,
+          poll.messageId,
+          poll.options.length,
+        );
+        if (!counts) return null;
+        const votes = counts.reduce((sum, count) => sum + count, 0);
+        return { counts, voters: votes, votes };
+      }
+      answers.push(voters);
+    }
+    for (const [userId, options] of votersByUser(answers)) {
+      await this.store.setVotes(poll, userId, options);
+    }
+    return this.store.results(poll);
+  }
+
+  async #closeNative(poll: PollRow): Promise<void> {
+    if (!poll.channelId || !poll.messageId) return;
+    const { platform, log } = this.ctx.services;
+    const channelId = poll.channelId;
+    await platform.endPoll(channelId, poll.messageId).catch(() => {});
+    const results = await this.#collectNative(poll).catch((error) => {
+      log.info({ err: error, guild: poll.guildId, poll: poll.id }, 'native poll results failed');
+      return null;
+    });
+    if (!results || results.votes === 0) return;
+    const config = await this.ctx.config(poll.guildId);
+    if (!config.pollResultImage) return;
+    const missing = await platform
+      .missingBotPermissions(poll.guildId, channelId, ['SendMessages', 'AttachFiles'])
+      .catch(() => ['SendMessages'] as Permission[]);
+    if (missing.length > 0) return;
+    const card = await this.#card(poll, results);
+    if (!card) return;
+    await platform
+      .send(channelId, { files: [card], silent: true })
+      .catch((error) => log.info({ err: error, guild: poll.guildId }, 'poll card not posted'));
   }
 
   async publishJob(job: Job): Promise<void> {
@@ -116,6 +239,10 @@ export class PollService {
     const poll = await this.store.close(guildId, pollId);
     if (!poll) return null;
     await cancel(this.ctx.services.sql, keys.pollClose(poll.id));
+    if (poll.native) {
+      await this.#closeNative(poll);
+      return poll;
+    }
     const results = await this.store.results(poll);
     if (!poll.channelId || !poll.messageId) return poll;
     const channelId = poll.channelId;
@@ -183,7 +310,7 @@ export class PollService {
   }
 
   async sync(poll: PollRow): Promise<boolean> {
-    if (poll.status !== 'open' || !poll.channelId || !poll.messageId) return false;
+    if (poll.native || poll.status !== 'open' || !poll.channelId || !poll.messageId) return false;
     const { platform } = this.ctx.services;
     const channelId = poll.channelId;
     const messageId = poll.messageId;
@@ -299,7 +426,7 @@ export class PollService {
   }
 
   async #render(poll: PollRow): Promise<void> {
-    if (!poll.channelId || !poll.messageId) return;
+    if (poll.native || !poll.channelId || !poll.messageId) return;
     const results = await this.store.results(poll);
     await this.ctx.services.platform
       .edit(poll.channelId, poll.messageId, { embeds: [pollEmbed(poll, results)] })
@@ -316,7 +443,9 @@ export class PollService {
     const poll = await this.store.cancel(guildId, pollId);
     if (!poll) return null;
     await cancel(this.ctx.services.sql, keys.pollClose(poll.id));
-    if (poll.channelId && poll.messageId) {
+    if (poll.native && poll.channelId && poll.messageId) {
+      await this.ctx.services.platform.endPoll(poll.channelId, poll.messageId).catch(() => {});
+    } else if (poll.channelId && poll.messageId) {
       this.targets.set(poll.messageId, null);
       const results = await this.store.results(poll);
       await this.ctx.services.platform
@@ -334,7 +463,7 @@ export class PollService {
   }
 
   async onReaction(poll: PollRow, reaction: ReactionEvent, added: boolean): Promise<void> {
-    if (poll.status !== 'open' || !poll.channelId || !poll.messageId) return;
+    if (poll.native || poll.status !== 'open' || !poll.channelId || !poll.messageId) return;
     if (poll.endsAt && poll.endsAt.getTime() <= Date.now()) return;
     const option = optionIndex(reaction.emoji);
     if (option < 0 || option >= poll.options.length) return;
@@ -371,7 +500,9 @@ export class PollService {
 
   async preload(): Promise<void> {
     for (const poll of await this.store.active()) {
-      if (poll.messageId) this.targets.set(poll.messageId, { kind: 'poll', id: poll.id });
+      if (poll.messageId && !poll.native) {
+        this.targets.set(poll.messageId, { kind: 'poll', id: poll.id });
+      }
     }
   }
 

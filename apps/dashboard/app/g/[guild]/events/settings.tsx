@@ -161,6 +161,12 @@ export function SettingsTab() {
             </Field>
           </Fields>
           <ToggleRow
+            title={t('Use Fluxer polls when available')}
+            sub={t('Reactions otherwise')}
+            checked={value.nativePolls}
+            onChange={(nativePolls) => set({ nativePolls })}
+          />
+          <ToggleRow
             title={t('Result image when a poll ends')}
             checked={value.pollResultImage}
             onChange={(pollResultImage) => set({ pollResultImage })}

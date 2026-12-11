@@ -31,6 +31,7 @@ export const eventsConfig = z.object({
   rsvp: rsvpConfig.default({ going: '✅', maybe: '❔', no: '❌' }),
   pollDurationMinutes: z.number().int().min(0).max(43_200).default(1_440),
   pollResultImage: z.boolean().default(true),
+  nativePolls: z.boolean().default(true),
   voteReceipts: z.boolean().default(true),
   rewardAmount: z.number().int().min(0).max(1_000_000).default(0),
 });
@@ -143,6 +144,12 @@ export default defineModule({
         where ranked.id = p.id;
         alter table events_polls alter column number set not null;
         create unique index events_polls_number on events_polls (guild_id, number);
+      `,
+    },
+    {
+      id: '4-native-polls',
+      up: `
+        alter table events_polls add column native boolean not null default false;
       `,
     },
   ],

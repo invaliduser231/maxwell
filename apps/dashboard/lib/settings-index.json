@@ -609,6 +609,10 @@
   },
   {
     "page": "events",
+    "label": "Use Fluxer polls when available"
+  },
+  {
+    "page": "events",
     "label": "Result image when a poll ends"
   },
   {

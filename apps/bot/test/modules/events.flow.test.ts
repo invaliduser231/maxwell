@@ -14,6 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '../../src/log.js';
 import events from '../../src/modules/events/index.js';
 import type {
+  NativePoll,
   Outgoing,
   OutgoingMessage,
   Platform,
@@ -51,6 +52,10 @@ class FakePlatform {
   readonly reactors = new Map<string, string[]>();
   readonly users = new Map<string, UserRef>();
   failFileEdits = false;
+  polls = false;
+  readonly nativePolls = new Map<string, NativePoll>();
+  readonly ended: string[] = [];
+  readonly voters = new Map<string, string[][]>();
   #next = 950_000_000_000_000_000n;
 
   constructor(
@@ -142,6 +147,28 @@ class FakePlatform {
 
   async missingBotPermissions() {
     return [];
+  }
+
+  async pollsAvailable() {
+    return this.polls;
+  }
+
+  async sendPoll(_channelId: string, poll: NativePoll): Promise<string> {
+    const id = this.id();
+    this.nativePolls.set(id, poll);
+    return id;
+  }
+
+  async endPoll(_channelId: string, messageId: string): Promise<void> {
+    this.ended.push(messageId);
+  }
+
+  async pollVoters(_channelId: string, messageId: string, answerId: number) {
+    return this.voters.get(messageId)?.[answerId - 1] ?? [];
+  }
+
+  async pollCounts() {
+    return null;
   }
 }
 
@@ -260,6 +287,7 @@ describe.skipIf(!url)('events flow', () => {
   beforeEach(() => {
     jobs.length = 0;
     platform.failFileEdits = false;
+    platform.polls = false;
   });
 
   afterAll(async () => {
@@ -290,6 +318,30 @@ describe.skipIf(!url)('events flow', () => {
     expect(posted).toHaveLength(1);
     expect(posted[0]?.out.content).toContain('Pizza');
     expect(posted[0]?.out.files).toBeUndefined();
+  });
+
+  it('sends a Fluxer poll when available and collects its votes at the end', async () => {
+    platform.polls = true;
+    const pollId = await openPoll('Breakfast?');
+    const messageId = await messageOf(pollId);
+    const sent = platform.nativePolls.get(messageId);
+    expect(sent).toMatchObject({ question: 'Breakfast?', answers: ['Pizza', 'Sushi'] });
+    expect((await pollStore.get(guild, pollId))?.native).toBe(true);
+    expect(jobs.some((job) => job.kind === 'events.poll.close')).toBe(true);
+
+    platform.voters.set(messageId, [[lena, ada], [max]]);
+    const sentBefore = platform.sent.length;
+    jobs.length = 0;
+    jobs.push({ kind: 'events.poll.close', guildId: guild, payload: { pollId } });
+    await run('events.poll.close');
+
+    expect(platform.ended).toContain(messageId);
+    expect((await pollStore.results({ id: pollId, options: ['a', 'b'] })).counts).toEqual([2, 1]);
+    expect(platform.edits.some((edit) => edit.messageId === messageId)).toBe(false);
+    const posted = platform.sent.slice(sentBefore);
+    const number = (await pollStore.get(guild, pollId))?.number;
+    expect(posted).toHaveLength(1);
+    expect(posted[0]?.out.files?.[0]?.name).toBe(`poll-${number}.png`);
   });
 
   it('posts the card separately when the edit upload fails', async () => {

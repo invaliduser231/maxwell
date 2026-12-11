@@ -446,6 +446,7 @@ export interface PollRow {
   channelId: string | null;
   messageId: string | null;
   status: PollStatus;
+  native: boolean;
   createdBy: string | null;
   createdAt: Date;
   closedAt: Date | null;
@@ -476,7 +477,7 @@ export const POLL_OPTION_LIMIT = 10;
 
 const pollColumns = (sql: Sql) => sql`
   id, number, guild_id as "guildId", question, options, anonymous, multiple, ends_at as "endsAt",
-  channel_id as "channelId", message_id as "messageId", status, created_by as "createdBy",
+  channel_id as "channelId", message_id as "messageId", status, native, created_by as "createdBy",
   created_at as "createdAt", closed_at as "closedAt"
 `;
 
@@ -569,9 +570,15 @@ export class PollStore {
     return row ?? null;
   }
 
-  async open(id: string, channelId: string, messageId: string): Promise<PollRow | null> {
+  async open(
+    id: string,
+    channelId: string,
+    messageId: string,
+    native = false,
+  ): Promise<PollRow | null> {
     const [row] = await this.sql<PollRow[]>`
-      update events_polls set status = 'open', channel_id = ${channelId}, message_id = ${messageId}
+      update events_polls
+      set status = 'open', channel_id = ${channelId}, message_id = ${messageId}, native = ${native}
       where id = ${id} and status = 'draft'
       returning ${pollColumns(this.sql)}
     `;

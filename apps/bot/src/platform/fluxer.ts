@@ -28,6 +28,7 @@ import type {
   JoinSourceLookup,
   MemberRef,
   MemberRoles,
+  NativePoll,
   Outgoing,
   OutgoingMessage,
   Overwrite,
@@ -92,6 +93,7 @@ export class FluxerPlatform implements Platform {
   readonly #log: Logger;
   readonly #voice = new Map<string, string>();
   readonly #voiceSynced = new Set<string>();
+  #experiments: { at: number; ttl: number; enabled: boolean; rollout: boolean } | null = null;
   #ready = false;
 
   constructor(options: FluxerOptions) {
@@ -804,6 +806,111 @@ export class FluxerPlatform implements Platform {
     });
     (guild as { features: unknown[] }).features = features;
     return true;
+  }
+
+  async pollsAvailable(guildId: string): Promise<boolean> {
+    const polls = await this.#pollExperiment();
+    if (!polls.rollout) return false;
+    if (polls.enabled) return true;
+    const guild = await this.#client.guilds.resolve(snowflake(guildId)).catch(() => null);
+    return (guild?.features ?? []).map(String).includes('POLLS');
+  }
+
+  async #pollExperiment(): Promise<{ enabled: boolean; rollout: boolean }> {
+    const cached = this.#experiments;
+    if (cached && Date.now() - cached.at < cached.ttl) return cached;
+    try {
+      const data = await this.#client.rest.get<{
+        poll_interval_seconds?: number;
+        assignments?: { polls?: { enabled?: boolean; experiment_enabled?: boolean } };
+      }>('/experiments');
+      const polls = data.assignments?.polls;
+      const ttl = Math.min(Math.max(data.poll_interval_seconds ?? 600, 60), 86_400) * 1000;
+      this.#experiments = {
+        at: Date.now(),
+        ttl,
+        enabled: polls?.enabled === true,
+        rollout: polls?.experiment_enabled === true,
+      };
+    } catch (error) {
+      this.#log.debug({ err: error }, 'experiments lookup failed');
+      this.#experiments = { at: Date.now(), ttl: 600_000, enabled: false, rollout: false };
+    }
+    return this.#experiments;
+  }
+
+  async sendPoll(channelId: string, poll: NativePoll): Promise<string> {
+    const sent = await this.#client.rest.post<{ id: string }>(
+      `/channels/${snowflake(channelId)}/messages`,
+      {
+        body: {
+          poll: {
+            question: { text: poll.question },
+            answers: poll.answers.map((text) => ({ poll_media: { text } })),
+            duration: poll.hours,
+            allow_multiselect: poll.multiple,
+            anonymous_voting: poll.anonymous,
+            layout_type: 1,
+          },
+          allowed_mentions: { parse: [] },
+        },
+      },
+    );
+    return sent.id;
+  }
+
+  async endPoll(channelId: string, messageId: string): Promise<void> {
+    await this.#client.rest.post(
+      `/channels/${snowflake(channelId)}/polls/${snowflake(messageId)}/expire`,
+      {},
+    );
+  }
+
+  async pollVoters(
+    channelId: string,
+    messageId: string,
+    answerId: number,
+  ): Promise<string[] | null> {
+    const voters: string[] = [];
+    let after: string | undefined;
+    try {
+      for (let page = 0; page < 100; page++) {
+        const query = new URLSearchParams({ limit: '100' });
+        if (after) query.set('after', after);
+        const data = await this.#client.rest.get<{ users: { id: string }[] }>(
+          `/channels/${snowflake(channelId)}/polls/${snowflake(messageId)}/answers/${answerId}?${query}`,
+        );
+        voters.push(...data.users.map((user) => user.id));
+        if (data.users.length < 100) return voters;
+        after = data.users.at(-1)?.id;
+      }
+      return voters;
+    } catch (error) {
+      this.#log.debug({ err: error, channel: channelId }, 'poll voters lookup failed');
+      return null;
+    }
+  }
+
+  async pollCounts(
+    channelId: string,
+    messageId: string,
+    answers: number,
+  ): Promise<number[] | null> {
+    try {
+      const message = await this.#client.rest.get<{
+        poll?: { results?: { answer_counts?: { id: number; count: number }[] } };
+      }>(Routes.channelMessage(snowflake(channelId), snowflake(messageId)));
+      if (!message.poll) return null;
+      const counts = Array.from({ length: answers }, () => 0);
+      for (const entry of message.poll.results?.answer_counts ?? []) {
+        const index = entry.id - 1;
+        if (index >= 0 && index < answers) counts[index] = entry.count;
+      }
+      return counts;
+    } catch (error) {
+      this.#log.debug({ err: error, channel: channelId }, 'poll counts lookup failed');
+      return null;
+    }
   }
 
   async moveVoice(guildId: string, userId: string, channelId: string | null): Promise<void> {

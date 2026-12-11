@@ -311,6 +311,21 @@ export interface FeatureChange {
   removed: string[];
 }
 
+export interface NativePoll {
+  question: string;
+  answers: readonly string[];
+  hours: number;
+  multiple: boolean;
+  anonymous: boolean;
+}
+
+export const NATIVE_POLL_LIMITS = {
+  question: 300,
+  answers: 10,
+  answer: 55,
+  hours: 768,
+} as const;
+
 export interface BanOptions {
   reason?: string;
   deleteMessageSeconds?: number;
@@ -411,6 +426,11 @@ export interface Platform {
   moveVoice(guildId: string, userId: string, channelId: string | null): Promise<void>;
   guildOwner(guildId: string): Promise<string | null>;
   setInvitesPaused(guildId: string, paused: boolean, reason?: string): Promise<boolean>;
+  pollsAvailable(guildId: string): Promise<boolean>;
+  sendPoll(channelId: string, poll: NativePoll): Promise<string>;
+  endPoll(channelId: string, messageId: string): Promise<void>;
+  pollVoters(channelId: string, messageId: string, answerId: number): Promise<string[] | null>;
+  pollCounts(channelId: string, messageId: string, answers: number): Promise<number[] | null>;
 
   createRole(guildId: string, input: RoleInput, reason?: string): Promise<string>;
   editRole(guildId: string, roleId: string, input: RoleEdit, reason?: string): Promise<void>;

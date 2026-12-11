@@ -65,6 +65,7 @@ const poll: PollRow = {
   channelId: '100000000000000002',
   messageId: '100000000000000004',
   status: 'open',
+  native: false,
   createdBy: null,
   createdAt: new Date(Date.UTC(2026, 9, 21)),
   closedAt: null,
