@@ -7,12 +7,20 @@ export const MIN_LIST_SIZE = 1_000;
 const MAX_LIST_SIZE = 500_000;
 const MAX_BYTES = 16 * 1024 * 1024;
 const TIMEOUT = 30_000;
-const USER_AGENT = 'MaxwellBot/1.0 (+https://fluxer.app; phishing list)';
+const USER_AGENT = 'MaxwellBot/1.0 (+https://fluxer.com; phishing list)';
 
 export type Brand = 'fluxer' | 'discord' | 'steam' | 'nitro';
 
 const OFFICIAL: Record<Exclude<Brand, 'nitro'>, string[]> = {
-  fluxer: ['fluxer.app', 'fluxer.gg', 'fluxer.media', 'fluxerusercontent.com', 'fluxerstatic.com'],
+  fluxer: [
+    'fluxer.com',
+    'fluxer.app',
+    'fluxer.gg',
+    'fluxer.gift',
+    'fluxer.media',
+    'fluxerusercontent.com',
+    'fluxerstatic.com',
+  ],
   discord: [
     'discord.com',
     'discord.gg',

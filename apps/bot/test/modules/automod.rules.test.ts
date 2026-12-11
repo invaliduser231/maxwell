@@ -58,6 +58,7 @@ describe('detectors', () => {
       { host: 'discord.com/invite', code: 'xyz-9' },
     ]);
     expect(findInvites('https://web.fluxer.app/invite/qq11')[0]?.code).toBe('qq11');
+    expect(findInvites('https://fluxer.com/invite/qq12')[0]?.code).toBe('qq12');
     expect(findInvites('no links here')).toEqual([]);
   });
 

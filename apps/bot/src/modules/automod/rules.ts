@@ -44,7 +44,7 @@ export function normalize(text: string): string {
 }
 
 const INVITE =
-  /(?:https?:\/\/)?(?:www\.)?(fluxer\.gg|(?:web\.)?fluxer\.app\/invite|discord\.gg|discord(?:app)?\.com\/invite)\/([a-z0-9-]{2,64})/gi;
+  /(?:https?:\/\/)?(?:www\.)?(fluxer\.gg|(?:web\.)?fluxer\.(?:com|app)\/invite|discord\.gg|discord(?:app)?\.com\/invite)\/([a-z0-9-]{2,64})/gi;
 
 export interface InviteLink {
   host: string;

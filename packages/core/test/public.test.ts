@@ -34,6 +34,7 @@ describe('public page settings', () => {
     expect(parseInviteCode(' https://fluxer.gg/WaO6qGdU ')).toBe('WaO6qGdU');
     expect(parseInviteCode('fluxer.gg/abc-12/')).toBe('abc-12');
     expect(parseInviteCode('https://web.fluxer.app/invite/qq11')).toBe('qq11');
+    expect(parseInviteCode('https://fluxer.com/invite/qq12')).toBe('qq12');
     expect(parseInviteCode('https://example.com/abc')).toBeNull();
     expect(parseInviteCode('')).toBeNull();
     expect(parseInviteCode('<script>')).toBeNull();

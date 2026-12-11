@@ -8,7 +8,7 @@ export type Language = (typeof languages)[number];
 const INVITE_CODE = /^[A-Za-z0-9-]{2,64}$/;
 
 const INVITE_LINK =
-  /^(?:https?:\/\/)?(?:www\.)?(?:fluxer\.gg|(?:web\.)?fluxer\.app\/invite)\/([A-Za-z0-9-]{2,64})\/?$/i;
+  /^(?:https?:\/\/)?(?:www\.)?(?:fluxer\.gg|(?:web\.)?fluxer\.(?:com|app)\/invite)\/([A-Za-z0-9-]{2,64})\/?$/i;
 
 export function parseInviteCode(input: string): string | null {
   const value = input.trim();
