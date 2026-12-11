@@ -131,7 +131,7 @@ const samples: Record<
     title: 'Patch notes for October',
     summary: 'Threads for everyone.',
     author: 'Fluxer',
-    url: 'https://fluxer.app/blog/october',
+    url: 'https://fluxer.com/blog/october',
     feed: 'Fluxer blog',
   },
 };
@@ -536,7 +536,7 @@ function Editor({
             <div className="mx-field">
               <span className="mx-label">{t('Blog')}</span>
               <span style={{ minHeight: 36, display: 'flex', alignItems: 'center' }}>
-                fluxer.app/blog
+                fluxer.com/blog
               </span>
             </div>
           ) : (

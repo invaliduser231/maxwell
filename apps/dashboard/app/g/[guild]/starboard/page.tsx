@@ -12,7 +12,7 @@ export const generateMetadata = titled('Starboard');
 const DAY = 86_400_000;
 
 function webUrl(): string {
-  return (process.env.FLUXER_WEB_URL ?? 'https://fluxer.app').replace(/\/+$/, '');
+  return (process.env.FLUXER_WEB_URL ?? 'https://fluxer.com').replace(/\/+$/, '');
 }
 
 export default async function StarboardPage({ params }: { params: Promise<{ guild: string }> }) {

@@ -5,7 +5,7 @@ import { z } from 'zod';
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   FLUXER_TOKEN: z.string().min(1),
-  FLUXER_API: z.url().default('https://api.fluxer.app/v1'),
+  FLUXER_API: z.url().default('https://fluxer.com/api/v1'),
   FLUXER_CLIENT_ID: z.string().regex(/^\d+$/).optional(),
   FLUXER_CLIENT_SECRET: z.string().min(1).optional(),
   DASHBOARD_URL: z.url().default('http://localhost:3000'),

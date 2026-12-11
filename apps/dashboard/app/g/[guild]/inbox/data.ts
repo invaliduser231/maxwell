@@ -54,7 +54,7 @@ export interface InboxDetail extends InboxRow {
 const PREVIEW = 120;
 
 function webUrl(): string {
-  return (process.env.FLUXER_WEB_URL ?? 'https://fluxer.app').replace(/\/+$/, '');
+  return (process.env.FLUXER_WEB_URL ?? 'https://fluxer.com').replace(/\/+$/, '');
 }
 
 function view(known: ReadonlyMap<string, Person>, id: string | null): InboxPerson | null {

@@ -5,7 +5,7 @@ Last updated: 2026-11-02
 
 ## 1. Summary
 
-- Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.app) with a web dashboard. There are no ads and no analytics or tracking tools. Fonts are served by the dashboard itself.
+- Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.com) with a web dashboard. There are no ads and no analytics or tracking tools. Fonts are served by the dashboard itself.
 - Maxwell only processes data in communities where it was invited. The admins of a community decide which modules are on and how they are set up.
 - **Maxwell runs on servers in the United States.** The hosting provider is FluxerHost (Northwest Intelligence Solutions LLC) (USA). Section 12 explains how we safeguard the transfer.
 - Members can export what Maxwell stores about them in a community with **m!mydata** and delete most of it with **m!forgetme** (section 9).
@@ -141,7 +141,7 @@ Every night we back up the complete database. Before the backup is written, it i
 
 - **FluxerHost (Northwest Intelligence Solutions LLC), USA:** runs the server cluster with the database and logs. Processor.
 - **Email hosting in Switzerland:** hosts our email, including messages you send us. Processor.
-- **Fluxer Platform AB, Sweden:** runs Fluxer and the sign-in, delivers everything Maxwell sends and serves pictures. Fluxer is responsible for this itself; [Fluxer's privacy policy](https://fluxer.app/privacy) applies.
+- **Fluxer Platform AB, Sweden:** runs Fluxer and the sign-in, delivers everything Maxwell sends and serves pictures. Fluxer is responsible for this itself; [Fluxer's privacy policy](https://fluxer.com/privacy) applies.
 - **fluxerlist.com** for vote checks, and the services in section 7.
 - **Admins, moderators and members of communities** as described in section 6.
 - **Authorities and courts,** where we are legally required.

@@ -22,7 +22,7 @@ config:
   fluxerlistBotId: ""
   twitchClientId: ""
   fluxerApi: ""
-  fluxerWebUrl: https://fluxer.app
+  fluxerWebUrl: https://fluxer.com
 
 bot:
   enabled: true

@@ -52,7 +52,7 @@ export const feedSourceHints: Record<FeedType, string> = {
   fluxer: '',
 };
 
-export const FLUXER_BLOG_FEED = 'https://fluxer.app/blog/rss.xml';
+export const FLUXER_BLOG_FEED = 'https://fluxer.com/blog/rss.xml';
 
 function stripUrl(input: string, host: RegExp): string {
   const value = input.trim();

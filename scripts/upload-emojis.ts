@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const token = process.env.FLUXER_TOKEN;
-const api = `${process.env.FLUXER_API ?? 'https://api.fluxer.app'}/v1`;
+const api = `${process.env.FLUXER_API ?? 'https://fluxer.com/api'}/v1`;
 const guildId = process.argv[2];
 const envFile = join(import.meta.dirname, '..', '.env');
 const png = join(import.meta.dirname, '..', 'assets', 'png');

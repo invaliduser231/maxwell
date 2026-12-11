@@ -5,7 +5,7 @@ Last updated: 2026-10-26
 
 ## 1. Provider and scope
 
-Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.app) with a web dashboard. The provider is Rainer Schnittert, Tannenstr. 8, 90762 Fürth, Germany ("we"), see the [legal notice](/imprint). Maxwell is run privately and not for profit.
+Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.com) with a web dashboard. The provider is Rainer Schnittert, Tannenstr. 8, 90762 Fürth, Germany ("we"), see the [legal notice](/imprint). Maxwell is run privately and not for profit.
 
 Maxwell is not a Fluxer product and is not affiliated with Fluxer Platform AB.
 
@@ -13,7 +13,7 @@ These terms govern adding Maxwell to a community and using the dashboard. You ac
 
 ## 2. Who may use Maxwell
 
-1. You need a Fluxer account and must follow [Fluxer's terms](https://fluxer.app/terms).
+1. You need a Fluxer account and must follow [Fluxer's terms](https://fluxer.com/terms).
 2. To add Maxwell to a community or use the dashboard, you must be at least 16 years old and at least the age Fluxer requires in your country. If you are under 18, you need the consent of your parent or legal guardian.
 3. You may only add Maxwell to communities where you have the right to do so.
 

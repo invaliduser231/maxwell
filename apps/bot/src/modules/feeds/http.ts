@@ -1,7 +1,7 @@
 import { isPublicHttps } from '../../net.js';
 import { FeedError } from './parse.js';
 
-export const USER_AGENT = 'MaxwellBot/1.0 (+https://fluxer.app; feed reader)';
+export const USER_AGENT = 'MaxwellBot/1.0 (+https://fluxer.com; feed reader)';
 const TIMEOUT = 15_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 3;

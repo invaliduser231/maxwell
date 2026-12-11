@@ -26,7 +26,7 @@ const schema = z.object({
   FLUXERLIST_API_BASE: z.url().default('https://fluxerlist.com'),
   VOTE_URL: z.url().optional(),
   DASHBOARD_URL: z.url().optional(),
-  FLUXER_WEB_URL: z.url().default('https://fluxer.app'),
+  FLUXER_WEB_URL: z.url().default('https://fluxer.com'),
   TWITCH_CLIENT_ID: z.string().optional(),
   TWITCH_CLIENT_SECRET: z.string().optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
