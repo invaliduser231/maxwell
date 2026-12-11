@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fluxerjs/core": "3.3.0",
+    "@fluxerjs/core": "3.5.0",
     "@maxwell/core": "workspace:*",
     "@napi-rs/canvas": "1.0.11",
     "intl-messageformat": "12.1.4",
