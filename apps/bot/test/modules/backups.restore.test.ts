@@ -16,14 +16,15 @@ import {
 import { deletionOrder, dueForDaily } from '../../src/modules/backups/service.js';
 import { buildSnapshot, toSnapshotChannel } from '../../src/modules/backups/snapshot.js';
 import { Expected, mergeChannel, mergeRole } from '../../src/modules/backups/watch.js';
-import type {
-  ChannelInput,
-  ChannelRef,
-  Overwrite,
-  Platform,
-  RoleEdit,
-  RoleInput,
-  RoleRef,
+import {
+  type ChannelInput,
+  ChannelKind,
+  type ChannelRef,
+  type Overwrite,
+  type Platform,
+  type RoleEdit,
+  type RoleInput,
+  type RoleRef,
 } from '../../src/platform/types.js';
 
 const GUILD = '900000000000000001';
@@ -84,6 +85,7 @@ class FakePlatform {
   overwrites: { channelId: string; overwrite: Overwrite }[] = [];
   next = 1000;
   failRole: string | null = null;
+  stages = true;
 
   async roles() {
     return this.roleList;
@@ -102,6 +104,8 @@ class FakePlatform {
     this.roleEdits.push({ id, edit });
   }
   async createChannel(_guild: string, input: ChannelInput) {
+    if (input.type === ChannelKind.Stage && !this.stages)
+      throw new Error('STAGE_CHANNELS_UNAVAILABLE');
     const id = String(this.next++);
     this.createdChannels.push({ ...input, id });
     this.channelList.push(channelRef(id, input.name, input.type, input.parentId ?? null));
@@ -533,6 +537,36 @@ describe('executeRestore', () => {
     );
     expect(again.failed).toEqual([{ kind: 'role', name: 'Muted' }]);
     expect(failing.overwrites).toEqual([]);
+  });
+
+  it('restores a stage as a voice channel where stages are off', async () => {
+    const data = sample();
+    data.channels.push({
+      id: '120',
+      name: 'Town hall',
+      type: ChannelKind.Stage,
+      parentId: null,
+      position: 9,
+      topic: null,
+      userLimit: null,
+      nsfw: null,
+      overwrites: [],
+    });
+    for (const stages of [true, false]) {
+      const fake = new FakePlatform();
+      fake.stages = stages;
+      fake.roleList = [roleRef(GUILD, '@everyone', 0)];
+      const plan = planRestore(
+        GUILD,
+        data,
+        { roles: fake.roleList, channels: fake.channelList },
+        { kind: 'full' },
+      );
+      const result = await executeRestore(deps(fake), GUILD, data, plan, 'test');
+      const created = fake.createdChannels.find((c) => c.name === 'Town hall');
+      expect(created?.type).toBe(stages ? ChannelKind.Stage : ChannelKind.Voice);
+      expect(result.failed).toEqual([]);
+    }
   });
 
   it('drops overwrites for roles that are gone', () => {

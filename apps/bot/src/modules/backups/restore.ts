@@ -539,7 +539,7 @@ export async function executeRestore(
     };
     let id: string;
     try {
-      id = await platform.createChannel(guildId, input, reason);
+      id = await createWithFallback(platform, guildId, input, reason);
       channelMap.set(channel.id, id);
       liveChannels.add(id);
       result.channels.push({ from: channel.id, id, name: channel.name });
@@ -704,4 +704,18 @@ export function roleUndoEdit(entry: unknown): { id: string; edit: RoleEdit } | n
   const usable = fields.filter((field) => field !== 'name' || restored.name.length > 0);
   if (usable.length === 0) return null;
   return { id: state.id, edit: roleEditInput(restored, usable) };
+}
+
+async function createWithFallback(
+  platform: Pick<Platform, 'createChannel'>,
+  guildId: string,
+  input: ChannelInput,
+  reason: string,
+): Promise<string> {
+  try {
+    return await platform.createChannel(guildId, input, reason);
+  } catch (error) {
+    if (input.type !== ChannelKind.Stage) throw error;
+    return platform.createChannel(guildId, { ...input, type: ChannelKind.Voice }, reason);
+  }
 }

@@ -177,6 +177,23 @@ describe('sanitizeTemplate', () => {
     expect(isTemplateData(data)).toBe(true);
   });
 
+  it('turns stage channels into voice channels', () => {
+    const source = snapshot();
+    source.channels.push({
+      id: '900000000000000206',
+      name: 'Town hall',
+      type: 13,
+      parentId: '900000000000000201',
+      position: 3,
+      topic: 'Weekly',
+      userLimit: 50,
+      nsfw: null,
+      overwrites: [],
+    });
+    const stage = sanitizeTemplate(guild, source).channels.find((c) => c.name === 'Town hall');
+    expect(stage).toMatchObject({ type: 2, topic: null, userLimit: 50, parentKey: 'c1' });
+  });
+
   it('caps the number of roles', () => {
     const many = snapshot();
     many.roles = Array.from({ length: TEMPLATE_ROLE_LIMIT + 5 }, (_, index) => ({

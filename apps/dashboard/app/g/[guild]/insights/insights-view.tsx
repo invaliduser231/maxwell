@@ -590,7 +590,12 @@ function Settings() {
           <span className="mx-label">{t('Ignored channels')}</span>
           <ChannelMulti
             value={value.excludedChannels}
-            kinds={[ChannelType.Text, ChannelType.Announcement, ChannelType.Voice]}
+            kinds={[
+              ChannelType.Text,
+              ChannelType.Announcement,
+              ChannelType.Voice,
+              ChannelType.Stage,
+            ]}
             onChange={(excludedChannels) => set({ excludedChannels })}
           />
         </div>

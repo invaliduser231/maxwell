@@ -79,6 +79,7 @@ export const ChannelKind = {
   Voice: 2,
   Category: 4,
   Announcement: 5,
+  Stage: 13,
   Forum: 15,
 } as const;
 

@@ -494,7 +494,7 @@ function EventEditor({
           <Field label={t('Voice channel')}>
             <ChannelSelect
               value={draft.voiceChannelId}
-              kinds={[ChannelType.Voice]}
+              kinds={[ChannelType.Voice, ChannelType.Stage]}
               none={t('No voice channel')}
               onChange={(voiceChannelId) => onChange({ voiceChannelId })}
             />

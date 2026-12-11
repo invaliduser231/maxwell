@@ -380,7 +380,7 @@ export const TEMPLATE_CHANNEL_LIMIT = 500;
 export const TEMPLATE_EVERYONE = 'everyone';
 export const TEMPLATE_CATEGORY = 4;
 
-const templateChannelTypes = new Set([0, 2, 4, 5, 15]);
+const templateChannelTypes = new Set([0, 2, 4, 5, 13, 15]);
 
 export interface TemplateRole {
   key: string;
@@ -503,11 +503,11 @@ export function sanitizeTemplate(
         deny: templateBits(overwrite.deny),
       });
     }
-    const voice = channel.type === 2;
+    const voice = channel.type === 2 || channel.type === 13;
     return {
       key: channelKeys.get(channel.id) ?? '',
       name: templateName(channel.name, 'channel'),
-      type: channel.type,
+      type: voice ? 2 : channel.type,
       parentKey:
         channel.type !== TEMPLATE_CATEGORY && channel.parentId && categories.has(channel.parentId)
           ? (channelKeys.get(channel.parentId) ?? null)

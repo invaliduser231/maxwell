@@ -59,6 +59,7 @@ const ignoreKinds: number[] = [
   ChannelType.Announcement,
   ChannelType.Forum,
   ChannelType.Voice,
+  ChannelType.Stage,
   ChannelType.Category,
 ];
 
