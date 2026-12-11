@@ -78,6 +78,7 @@
     "started": {
       "joins": "Raid mode is on. {joins, plural, one {# account} other {# accounts}} joined in {seconds} seconds.",
       "wave": "Raid mode is on. {size, plural, one {# similar new account} other {# similar new accounts}} joined together.",
+      "fluxer": "Raid mode is on. Fluxer detected a raid here and paused invites.",
       "flood": "Raid mode is on. {members, plural, one {# new member} other {# new members}} posted the same thing at once.",
       "manual": "{by, select, user {Raid mode is on, started by {user}.} other {Raid mode is on.}}",
       "nuke": "Raid mode is on after a nuke attempt."

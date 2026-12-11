@@ -57,6 +57,7 @@ const ignoredEvents = [
 const SUPPRESS_NOTIFICATIONS = 1 << 12;
 const TEXT_CHANNEL = 0;
 const INVITES_DISABLED = 'INVITES_DISABLED';
+const RAID_DETECTED = 'RAID_DETECTED';
 const SNOWFLAKE = /^\d{1,21}$/;
 
 interface MemberSearchResponse {
@@ -332,6 +333,15 @@ export class FluxerPlatform implements Platform {
     client.on(Events.GuildDelete, (guild) => {
       if (!guild.available) return;
       this.#emit('guildLeave', guild.id);
+    });
+    client.on(Events.GuildUpdate, (before, after) => {
+      const old = new Set((before.features ?? []).map(String));
+      const now = new Set((after.features ?? []).map(String));
+      const added = [...now].filter((feature) => !old.has(feature));
+      const removed = [...old].filter((feature) => !now.has(feature));
+      if (added.length > 0 || removed.length > 0) {
+        this.#emit('guildFeatures', { guildId: after.id, added, removed });
+      }
     });
   }
 
@@ -784,6 +794,7 @@ export class FluxerPlatform implements Platform {
     const current = (guild.features ?? []).map(String);
     const has = current.includes(INVITES_DISABLED);
     if (has === paused) return false;
+    if (!paused && current.includes(RAID_DETECTED)) return false;
     const features = paused
       ? [...current, INVITES_DISABLED]
       : current.filter((feature) => feature !== INVITES_DISABLED);

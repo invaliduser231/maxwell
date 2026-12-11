@@ -88,6 +88,7 @@ export default defineBotModule({
       await recorder.onJoin(join);
     });
     ctx.on('banAdd', (change) => recorder.onBan(change));
+    ctx.on('guildFeatures', (change) => raid.onFeatures(change));
     ctx.on('messageRemove', (removal) => recorder.onRemoved(removal.guildId, 1));
     ctx.on('messageBulkRemove', (removal) =>
       recorder.onRemoved(removal.guildId, removal.ids.length),

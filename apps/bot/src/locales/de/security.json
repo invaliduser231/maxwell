@@ -78,6 +78,7 @@
     "started": {
       "joins": "Raid-Modus ist an. {joins, plural, one {# Konto} other {# Konten}} kamen in {seconds} Sekunden.",
       "wave": "Raid-Modus ist an. {size, plural, one {# ähnliches neues Konto} other {# ähnliche neue Konten}} kamen zusammen.",
+      "fluxer": "Raid-Modus ist an. Fluxer hat hier einen Raid erkannt und Einladungen pausiert.",
       "flood": "Raid-Modus ist an. {members, plural, one {# neues Mitglied} other {# neue Mitglieder}} haben gleichzeitig dasselbe gepostet.",
       "manual": "{by, select, user {Raid-Modus ist an, gestartet von {user}.} other {Raid-Modus ist an.}}",
       "nuke": "Raid-Modus ist an, nach einem Nuke-Versuch."

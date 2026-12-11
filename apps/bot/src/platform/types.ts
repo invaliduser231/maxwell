@@ -301,6 +301,13 @@ export interface PlatformEvents {
   guildAvailable(guild: GuildRef): void;
   guildJoin(guild: GuildRef): void;
   guildLeave(guildId: string): void;
+  guildFeatures(change: FeatureChange): void;
+}
+
+export interface FeatureChange {
+  guildId: string;
+  added: string[];
+  removed: string[];
 }
 
 export interface BanOptions {

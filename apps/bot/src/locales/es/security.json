@@ -78,6 +78,7 @@
     "started": {
       "joins": "Modo raid activado. Entraron {joins, plural, one {# cuenta} other {# cuentas}} en {seconds} segundos.",
       "wave": "Modo raid activado. Entraron juntas {size, plural, one {# cuenta nueva similar} other {# cuentas nuevas similares}}.",
+      "fluxer": "El modo raid está activado. Fluxer detectó un raid aquí y pausó las invitaciones.",
       "flood": "Modo raid activado. {members, plural, one {# miembro nuevo publicó} other {# miembros nuevos publicaron}} lo mismo a la vez.",
       "manual": "{by, select, user {Modo raid activado por {user}.} other {Modo raid activado.}}",
       "nuke": "Modo raid activado tras un intento de nuke."

@@ -729,6 +729,18 @@ describe('raid watch', () => {
     expect(h.store.raid?.reason).toBe('flood');
   });
 
+  it('turns raid mode on when Fluxer detects a raid', async () => {
+    const off = harness({ raid: { enabled: false } });
+    await off.raid.onFeatures({ guildId, added: ['RAID_DETECTED'], removed: [] });
+    expect(off.store.raid).toBeNull();
+
+    const h = harness({ raid: { enabled: true } });
+    await h.raid.onFeatures({ guildId, added: ['INVITES_DISABLED'], removed: [] });
+    expect(h.store.raid).toBeNull();
+    await h.raid.onFeatures({ guildId, added: ['RAID_DETECTED', 'INVITES_DISABLED'], removed: [] });
+    expect(h.store.raid?.reason).toBe('fluxer');
+  });
+
   it('normalizes flood keys', () => {
     expect(floodKey('Hey <@123> look https://a.b/c?x=1', 0)).toBe(
       floodKey('hey <@999> look https://a.b/c?y=2', 0),

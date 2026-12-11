@@ -2,7 +2,7 @@ import { type Actor, cancel, maxwell } from '@maxwell/core';
 import type { RaidSettings } from '@maxwell/core/modules/security';
 import type { AutomodStore } from '@maxwell/core/stores/automod';
 import type { RaidState, SecurityRaid, SecurityStore } from '@maxwell/core/stores/security';
-import type { IncomingMessage, MemberJoin } from '../../platform/types.js';
+import type { FeatureChange, IncomingMessage, MemberJoin } from '../../platform/types.js';
 import { lines, snowflakeDate, timestamp } from '../../ui/format.js';
 import { audit, copy, reasons } from './copy.js';
 import type { Ctx, Guard } from './guard.js';
@@ -13,9 +13,11 @@ export type RaidTrigger =
   | { kind: 'wave'; size: number }
   | { kind: 'flood'; members: number }
   | { kind: 'manual'; userId: string | null }
-  | { kind: 'nuke' };
+  | { kind: 'nuke' }
+  | { kind: 'fluxer' };
 
 const ACTIVE_TTL = 10_000;
+const RAID_DETECTED = 'RAID_DETECTED';
 const GUILD_CAP = 10_000;
 const MENTION_FLOOD = 5;
 
@@ -210,6 +212,13 @@ export class RaidWatch {
     await this.hooks.recheck(guildId, users);
   }
 
+  async onFeatures(change: FeatureChange): Promise<void> {
+    if (!change.added.includes(RAID_DETECTED)) return;
+    const config = await this.ctx.config(change.guildId);
+    if (!config.raid.enabled || (await this.active(change.guildId))) return;
+    await this.start(change.guildId, { kind: 'fluxer' }, maxwell);
+  }
+
   async start(guildId: string, trigger: RaidTrigger, by: Actor): Promise<SecurityRaid> {
     const config = await this.ctx.config(guildId);
     const settings = config.raid;
@@ -266,6 +275,8 @@ export class RaidWatch {
         return copy.raid.started.manual(trigger.userId);
       case 'nuke':
         return copy.raid.started.nuke;
+      case 'fluxer':
+        return copy.raid.started.fluxer;
     }
   }
 
