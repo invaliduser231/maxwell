@@ -1,6 +1,11 @@
 'use client';
 
-import type { MenuType, RoleMenu, RolesConfig } from '@maxwell/core/modules/roles';
+import {
+  canBeNative,
+  type MenuType,
+  type RoleMenu,
+  type RolesConfig,
+} from '@maxwell/core/modules/roles';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import {
@@ -44,6 +49,7 @@ import { minutesLabel } from '@/lib/time';
 export interface Posted {
   menuId: string;
   channelId: string;
+  section?: boolean;
 }
 
 export interface Kept {
@@ -167,6 +173,8 @@ function useAddMenu(onSelect: (index: number) => void) {
           title: t('Pick your roles'),
           description: '',
           type: 'normal',
+          native: false,
+          requiredRoleIds: [],
           durationMinutes: 1440,
           limit: 2,
           entries: [],
@@ -327,6 +335,30 @@ function MenuEditor({ index, onRemoved }: { index: number; onRemoved: () => void
             ) : null}
           </div>
         </div>
+        {canBeNative(menu.type) ? (
+          <div className="mx-field">
+            <span className="mx-label">{t("Fluxer's role picker")}</span>
+            <div className="mx-inline">
+              <Switch
+                label={t("Fluxer's role picker")}
+                checked={menu.native}
+                onChange={(native) => patch({ native })}
+              />
+              <span className="mx-sub">
+                {t('A message with reactions when Fluxer does not allow it')}
+              </span>
+            </div>
+          </div>
+        ) : null}
+        {menu.native && canBeNative(menu.type) ? (
+          <div className="mx-field">
+            <span className="mx-label">{t('Only members with')}</span>
+            <RoleMulti
+              value={menu.requiredRoleIds}
+              onChange={(requiredRoleIds) => patch({ requiredRoleIds })}
+            />
+          </div>
+        ) : null}
         <div className="mx-field">
           <span className="mx-label">{t('Roles')}</span>
           {menu.entries.length > 0 ? (
@@ -494,7 +526,9 @@ function MenuPost({ index, posted }: { index: number; posted: Posted[] }) {
                 disabled={pending || !menu.channelId || menu.entries.length === 0}
                 onClick={publish}
               >
-                {live && live.channelId === menu.channelId ? t('Update post') : t('Post')}
+                {live && (live.section || live.channelId === menu.channelId)
+                  ? t('Update post')
+                  : t('Post')}
               </button>
               {live ? (
                 <TwoStep

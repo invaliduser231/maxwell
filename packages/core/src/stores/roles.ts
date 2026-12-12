@@ -98,6 +98,40 @@ export class RolesStore {
     return rows.length > 0;
   }
 
+  async menuSections(guildId: string): Promise<string[]> {
+    const rows = await this.sql<{ menuId: string }[]>`
+      select menu_id as "menuId" from roles_menu_sections where guild_id = ${guildId}
+      order by published_at
+    `;
+    return rows.map((row) => row.menuId);
+  }
+
+  async menuSection(guildId: string, menuId: string): Promise<string | null> {
+    const [row] = await this.sql<{ sectionId: string }[]>`
+      select section_id as "sectionId" from roles_menu_sections
+      where guild_id = ${guildId} and menu_id = ${menuId}
+    `;
+    return row ? String(row.sectionId) : null;
+  }
+
+  async saveMenuSection(guildId: string, menuId: string, sectionId: string): Promise<void> {
+    await this.sql`
+      insert into roles_menu_sections (guild_id, menu_id, section_id)
+      values (${guildId}, ${menuId}, ${sectionId})
+      on conflict (guild_id, menu_id) do update set
+        section_id = excluded.section_id,
+        published_at = now()
+    `;
+  }
+
+  async removeMenuSection(guildId: string, menuId: string): Promise<boolean> {
+    const rows = await this.sql`
+      delete from roles_menu_sections where guild_id = ${guildId} and menu_id = ${menuId}
+      returning menu_id
+    `;
+    return rows.length > 0;
+  }
+
   async removeMenuByMessage(messageId: string): Promise<MenuMessage | null> {
     const [row] = await this.sql<MenuMessage[]>`
       delete from roles_menu_messages where message_id = ${messageId}

@@ -17,8 +17,9 @@ export default async function RolesPage({ params }: { params: Promise<{ guild: s
   const timeRoleIds = [...new Set(loaded.config.timeRoles.map((step) => step.roleId))];
   const activityRoleIds = loaded.config.activityRoles.map((rule) => rule.roleId);
 
-  const [messages, counts, granted, sticky, t] = await Promise.all([
+  const [messages, sections, counts, granted, sticky, t] = await Promise.all([
     store.menuMessages(guild),
+    store.menuSections(guild),
     Promise.all(timeRoleIds.map((roleId) => store.timeGrantedCount(guild, roleId))),
     Promise.all(activityRoleIds.map((roleId) => store.activityGranted(guild, roleId))),
     store.stickyMembers(guild, 8),
@@ -28,10 +29,12 @@ export default async function RolesPage({ params }: { params: Promise<{ guild: s
   const profiles = await people(sticky.map((member) => member.userId));
   const now = Date.now();
 
-  const posted: Posted[] = messages.map((message) => ({
-    menuId: message.menuId,
-    channelId: message.channelId,
-  }));
+  const posted: Posted[] = [
+    ...messages.map((message) => ({ menuId: message.menuId, channelId: message.channelId })),
+    ...sections
+      .filter((menuId) => !messages.some((message) => message.menuId === menuId))
+      .map((menuId) => ({ menuId, channelId: '', section: true })),
+  ];
   const holders = Object.fromEntries(timeRoleIds.map((id, index) => [id, counts[index] ?? 0]));
   const active = Object.fromEntries(
     activityRoleIds.map((id, index) => [id, granted[index]?.length ?? 0]),

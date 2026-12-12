@@ -40,6 +40,7 @@ import type {
   RoleIconSource,
   RoleInput,
   RoleRef,
+  RoleSection,
   UserRef,
 } from './types.js';
 import { permissions } from './types.js';
@@ -93,7 +94,7 @@ export class FluxerPlatform implements Platform {
   readonly #log: Logger;
   readonly #voice = new Map<string, string>();
   readonly #voiceSynced = new Set<string>();
-  #experiments: { at: number; ttl: number; enabled: boolean; rollout: boolean } | null = null;
+  #experiments: { at: number; ttl: number; flags: Record<string, Experiment> } | null = null;
   #ready = false;
 
   constructor(options: FluxerOptions) {
@@ -809,34 +810,92 @@ export class FluxerPlatform implements Platform {
   }
 
   async pollsAvailable(guildId: string): Promise<boolean> {
-    const polls = await this.#pollExperiment();
-    if (!polls.rollout) return false;
-    if (polls.enabled) return true;
-    const guild = await this.#client.guilds.resolve(snowflake(guildId)).catch(() => null);
-    return (guild?.features ?? []).map(String).includes('POLLS');
+    return this.#featureAvailable(guildId, 'polls', 'POLLS');
   }
 
-  async #pollExperiment(): Promise<{ enabled: boolean; rollout: boolean }> {
+  async selfRolesAvailable(guildId: string): Promise<boolean> {
+    return this.#featureAvailable(guildId, 'self_assignable_roles', 'SELF_ASSIGNABLE_ROLES');
+  }
+
+  async #featureAvailable(guildId: string, experiment: string, feature: string): Promise<boolean> {
+    const flags = await this.#experimentFlags();
+    const flag = flags[experiment];
+    if (!flag?.rollout) return false;
+    if (flag.enabled) return true;
+    const guild = await this.#client.guilds.resolve(snowflake(guildId)).catch(() => null);
+    return (guild?.features ?? []).map(String).includes(feature);
+  }
+
+  async #experimentFlags(): Promise<Record<string, Experiment>> {
     const cached = this.#experiments;
-    if (cached && Date.now() - cached.at < cached.ttl) return cached;
+    if (cached && Date.now() - cached.at < cached.ttl) return cached.flags;
     try {
       const data = await this.#client.rest.get<{
         poll_interval_seconds?: number;
-        assignments?: { polls?: { enabled?: boolean; experiment_enabled?: boolean } };
+        assignments?: Record<string, { enabled?: boolean; experiment_enabled?: boolean }>;
       }>('/experiments');
-      const polls = data.assignments?.polls;
+      const flags: Record<string, Experiment> = {};
+      for (const [name, value] of Object.entries(data.assignments ?? {})) {
+        flags[name] = {
+          enabled: value?.enabled === true,
+          rollout: value?.experiment_enabled === true,
+        };
+      }
       const ttl = Math.min(Math.max(data.poll_interval_seconds ?? 600, 60), 86_400) * 1000;
-      this.#experiments = {
-        at: Date.now(),
-        ttl,
-        enabled: polls?.enabled === true,
-        rollout: polls?.experiment_enabled === true,
-      };
+      this.#experiments = { at: Date.now(), ttl, flags };
     } catch (error) {
       this.#log.debug({ err: error }, 'experiments lookup failed');
-      this.#experiments = { at: Date.now(), ttl: 600_000, enabled: false, rollout: false };
+      this.#experiments = { at: Date.now(), ttl: 600_000, flags: {} };
     }
-    return this.#experiments;
+    return this.#experiments.flags;
+  }
+
+  async roleSections(guildId: string): Promise<RoleSection[]> {
+    const guild = await this.#client.rest.get<{ self_assignable_role_sections?: WireSection[] }>(
+      Routes.guild(snowflake(guildId)),
+    );
+    return (guild.self_assignable_role_sections ?? []).map(fromWireSection);
+  }
+
+  async setRoleSections(
+    guildId: string,
+    sections: RoleSection[],
+    reason?: string,
+  ): Promise<RoleSection[]> {
+    const saved = await this.#client.rest.put<WireSection[]>(
+      `/guilds/${snowflake(guildId)}/self-assignable-roles`,
+      {
+        body: {
+          sections: sections.map((section) => ({
+            ...(section.id ? { id: section.id } : {}),
+            content: section.content,
+            roles: section.roles,
+            max_roles: section.maxRoles,
+            required_role_ids: section.requiredRoleIds,
+          })),
+        },
+        headers: auditReason(reason),
+      },
+    );
+    return saved.map(fromWireSection);
+  }
+
+  async setGuildFeature(
+    guildId: string,
+    feature: string,
+    on: boolean,
+    reason?: string,
+  ): Promise<boolean> {
+    const guild = await this.#client.guilds.resolve(snowflake(guildId));
+    const current = (guild.features ?? []).map(String);
+    if (current.includes(feature) === on) return false;
+    const features = on ? [...current, feature] : current.filter((entry) => entry !== feature);
+    await this.#client.rest.patch(Routes.guild(snowflake(guildId)), {
+      body: { features },
+      headers: auditReason(reason),
+    });
+    (guild as { features: unknown[] }).features = features;
+    return true;
   }
 
   async sendPoll(channelId: string, poll: NativePoll): Promise<string> {
@@ -1243,6 +1302,32 @@ function toChannelRef(channel: GuildChannel): ChannelRef {
       allow: overwrite.allow,
       deny: overwrite.deny,
     })),
+  };
+}
+
+interface Experiment {
+  enabled: boolean;
+  rollout: boolean;
+}
+
+interface WireSection {
+  id: string;
+  content?: string;
+  roles?: { id: string; description?: string }[];
+  max_roles?: number | null;
+  required_role_ids?: string[];
+}
+
+function fromWireSection(section: WireSection): RoleSection {
+  return {
+    id: section.id,
+    content: section.content ?? '',
+    roles: (section.roles ?? []).map((role) => ({
+      id: role.id,
+      description: role.description ?? '',
+    })),
+    maxRoles: section.max_roles ?? null,
+    requiredRoleIds: section.required_role_ids ?? [],
   };
 }
 

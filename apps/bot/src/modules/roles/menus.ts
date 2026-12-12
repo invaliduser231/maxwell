@@ -1,5 +1,5 @@
 import type { Actor, Job } from '@maxwell/core';
-import type { RoleMenu, rolesConfig } from '@maxwell/core/modules/roles';
+import { canBeNative, type RoleMenu, type rolesConfig } from '@maxwell/core/modules/roles';
 import type { MenuMessage, RolesStore } from '@maxwell/core/stores/roles';
 import { Lanes } from '../../commands/lanes.js';
 import { mention } from '../../commands/mentions.js';
@@ -11,6 +11,7 @@ import { Recent } from './cache.js';
 import { audit, copy, reasons } from './copy.js';
 import { displayEmoji, emojiKey, normalizeEmoji, sameEmoji } from './emoji.js';
 import { findEntry, menuEmojis, planReaction } from './plan.js';
+import { menuSection, placeSection, withoutSection } from './sections.js';
 
 type Ctx = ModuleContext<typeof rolesConfig>;
 
@@ -195,6 +196,11 @@ export class Menus {
     const config = await this.ctx.config(guildId);
     const menu = config.menus.find((candidate) => candidate.id === menuId);
     const { platform, log } = this.ctx.services;
+    if (menu?.native && canBeNative(menu.type)) {
+      if (await this.#publishSection(guildId, menu, actor)) return true;
+    } else if (menu) {
+      await this.#dropSection(guildId, menu.id);
+    }
     if (!menu?.channelId) {
       log.info({ guild: guildId, menu: menuId }, 'menu has no channel, nothing to post');
       return false;
@@ -248,14 +254,65 @@ export class Menus {
   }
 
   async remove(guildId: string, menuId: string, actor: Actor): Promise<boolean> {
+    const dropped = await this.#dropSection(guildId, menuId);
     const existing = await this.store.menuMessage(guildId, menuId);
-    if (!existing) return false;
-    await this.unpublish(guildId, menuId, existing.channelId, existing.messageId);
+    if (!existing && !dropped) return false;
+    if (existing) await this.unpublish(guildId, menuId, existing.channelId, existing.messageId);
     const config = await this.ctx.config(guildId);
     const title = config.menus.find((menu) => menu.id === menuId)?.title ?? menuId;
     await this.ctx.record(guildId, actor, 'menu.remove', audit.menuRemoved(title), {
-      before: { menuId, channelId: existing.channelId, messageId: existing.messageId },
+      before: existing
+        ? { menuId, channelId: existing.channelId, messageId: existing.messageId }
+        : { menuId },
     });
+    return true;
+  }
+
+  async #publishSection(guildId: string, menu: RoleMenu, actor: Actor): Promise<boolean> {
+    const { platform, log } = this.ctx.services;
+    if (!(await platform.selfRolesAvailable(guildId).catch(() => false))) return false;
+    try {
+      const ownId = await this.store.menuSection(guildId, menu.id);
+      const current = await platform.roleSections(guildId);
+      const placed = placeSection(current, menuSection(menu, ownId), ownId);
+      if (!placed) {
+        log.info({ guild: guildId, menu: menu.id }, 'role section does not fit, posting a message');
+        return false;
+      }
+      const saved = await platform.setRoleSections(guildId, placed.sections, reasons.menu);
+      const sectionId = saved[placed.index]?.id;
+      if (!sectionId) return false;
+      await this.store.saveMenuSection(guildId, menu.id, sectionId);
+      await platform
+        .setGuildFeature(guildId, 'SELF_ASSIGNABLE_ROLES_ENABLED', true, reasons.menu)
+        .catch((error) => log.info({ err: error, guild: guildId }, 'self roles not switched on'));
+      const existing = await this.store.menuMessage(guildId, menu.id);
+      if (existing) await this.unpublish(guildId, menu.id, existing.channelId, existing.messageId);
+      await this.ctx.record(guildId, actor, 'menu.publish', audit.menuPosted(menu.title), {
+        after: { menuId: menu.id, sectionId },
+      });
+      return true;
+    } catch (error) {
+      log.info(
+        { err: error, guild: guildId, menu: menu.id },
+        'role section failed, posting a message',
+      );
+      return false;
+    }
+  }
+
+  async #dropSection(guildId: string, menuId: string): Promise<boolean> {
+    const ownId = await this.store.menuSection(guildId, menuId);
+    if (!ownId) return false;
+    const { platform, log } = this.ctx.services;
+    try {
+      const next = withoutSection(await platform.roleSections(guildId), ownId);
+      if (next) await platform.setRoleSections(guildId, next, reasons.menu);
+    } catch (error) {
+      log.info({ err: error, guild: guildId, menu: menuId }, 'role section not removed');
+      return false;
+    }
+    await this.store.removeMenuSection(guildId, menuId);
     return true;
   }
 

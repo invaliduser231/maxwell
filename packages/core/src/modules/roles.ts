@@ -18,6 +18,12 @@ export const menuTypes = [
 
 export type MenuType = (typeof menuTypes)[number];
 
+export const nativeMenuTypes = ['normal', 'unique', 'limit'] as const satisfies readonly MenuType[];
+
+export function canBeNative(type: MenuType): boolean {
+  return (nativeMenuTypes as readonly MenuType[]).includes(type);
+}
+
 export const roleMenu = z.object({
   id: z
     .string()
@@ -27,6 +33,8 @@ export const roleMenu = z.object({
   title: z.string().max(256).default('Pick your roles'),
   description: z.string().max(2000).default(''),
   type: z.enum(menuTypes).default('normal'),
+  native: z.boolean().default(false),
+  requiredRoleIds: z.array(id).max(25).default([]),
   durationMinutes: z
     .number()
     .int()
@@ -177,6 +185,18 @@ export default defineModule({
           user_id bigint not null,
           granted_at timestamptz not null default now(),
           primary key (guild_id, role_id, user_id)
+        );
+      `,
+    },
+    {
+      id: '3-sections',
+      up: `
+        create table roles_menu_sections (
+          guild_id bigint not null,
+          menu_id text not null,
+          section_id bigint not null,
+          published_at timestamptz not null default now(),
+          primary key (guild_id, menu_id)
         );
       `,
     },

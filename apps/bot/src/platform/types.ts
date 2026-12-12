@@ -326,6 +326,14 @@ export const NATIVE_POLL_LIMITS = {
   hours: 768,
 } as const;
 
+export interface RoleSection {
+  id?: string;
+  content: string;
+  roles: { id: string; description: string }[];
+  maxRoles: number | null;
+  requiredRoleIds: string[];
+}
+
 export interface BanOptions {
   reason?: string;
   deleteMessageSeconds?: number;
@@ -427,6 +435,14 @@ export interface Platform {
   guildOwner(guildId: string): Promise<string | null>;
   setInvitesPaused(guildId: string, paused: boolean, reason?: string): Promise<boolean>;
   pollsAvailable(guildId: string): Promise<boolean>;
+  selfRolesAvailable(guildId: string): Promise<boolean>;
+  roleSections(guildId: string): Promise<RoleSection[]>;
+  setRoleSections(
+    guildId: string,
+    sections: RoleSection[],
+    reason?: string,
+  ): Promise<RoleSection[]>;
+  setGuildFeature(guildId: string, feature: string, on: boolean, reason?: string): Promise<boolean>;
   sendPoll(channelId: string, poll: NativePoll): Promise<string>;
   endPoll(channelId: string, messageId: string): Promise<void>;
   pollVoters(channelId: string, messageId: string, answerId: number): Promise<string[] | null>;

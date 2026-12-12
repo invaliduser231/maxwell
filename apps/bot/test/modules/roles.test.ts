@@ -424,6 +424,7 @@ describe('menu healing', () => {
     const store = {
       menuByMessage: async () => published,
       menuMessage: async () => published,
+      menuSection: async () => null,
       saveMenuMessage: vi.fn(async () => {}),
     };
     const update = vi.fn(async (_g: string, patch: Partial<typeof config>) => {
