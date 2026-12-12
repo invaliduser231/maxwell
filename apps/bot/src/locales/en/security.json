@@ -147,7 +147,7 @@
   },
   "status": {
     "title": "Security",
-    "verification": "{on, select, yes {Captcha from risk score {threshold}} other {Captcha is off}}",
+    "verification": "{state, select, all {Captcha for every new member} score {Captcha from risk score {threshold}} other {Captcha is off}}",
     "raid": "{state, select, active {Raid mode on until {until}} on {Raid watch on} other {Raid watch off}}",
     "nuke": "{on, select, yes {Nuke watch on} other {Nuke watch off}}",
     "honeypot": "{on, select, yes {{channels, plural, one {# trap channel} other {# trap channels}}} other {No honeypot}}",

@@ -158,6 +158,13 @@ describe('risk score', () => {
     expect(decide(11, strict, false)).toBe('pending');
   });
 
+  it('challenges every join when set to everyone, severe scores still win', () => {
+    const everyone = { ...settings, everyone: true };
+    expect(decide(0, everyone, false)).toBe('pending');
+    const strict = { ...everyone, severeAction: 'kick' as const, severeScore: 12 };
+    expect(decide(12, strict, false)).toBe('severe');
+  });
+
   it('spots generated names, number runs and spam words', () => {
     expect(looksRandom('xkqzvbtrwp')).toBe(true);
     expect(looksRandom('a8f3k2l9q1')).toBe(true);

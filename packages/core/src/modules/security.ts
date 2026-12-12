@@ -77,6 +77,7 @@ export const riskWeights = z
 export const verificationSettings = z
   .object({
     enabled: z.boolean().default(false),
+    everyone: z.boolean().default(false),
     threshold: z.number().int().min(1).max(100).default(5),
     severeScore: z.number().int().min(1).max(200).default(14),
     severeAction: z.enum(severeActions).default('none'),

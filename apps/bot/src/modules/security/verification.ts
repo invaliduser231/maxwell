@@ -70,7 +70,7 @@ export function decide(
   raid: boolean,
 ): Outcome {
   if (config.severeAction !== 'none' && score >= config.severeScore) return 'severe';
-  if (raid || score >= config.threshold) return 'pending';
+  if (raid || config.everyone || score >= config.threshold) return 'pending';
   return 'clear';
 }
 

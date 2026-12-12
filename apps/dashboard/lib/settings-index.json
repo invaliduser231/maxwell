@@ -1677,6 +1677,10 @@
   },
   {
     "page": "security",
+    "label": "Who gets a captcha"
+  },
+  {
+    "page": "security",
     "label": "Captcha from risk score"
   },
   {

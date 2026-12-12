@@ -249,14 +249,27 @@ export function SecurityForm({ view }: { view: SecurityView }) {
           />
           <PanelBody>
             <Fields>
-              <Field label={t.raw('Captcha from risk score')}>
-                <NumberInput
-                  value={verification.threshold}
-                  min={1}
-                  max={100}
-                  onChange={(threshold) => patchVerification({ threshold })}
+              <Field label={t.raw('Who gets a captcha')}>
+                <Seg
+                  label={t.raw('Who gets a captcha')}
+                  value={verification.everyone ? 'all' : 'risky'}
+                  options={[
+                    { value: 'risky', label: t.raw('Risky joins') },
+                    { value: 'all', label: t.raw('Everyone') },
+                  ]}
+                  onChange={(who) => patchVerification({ everyone: who === 'all' })}
                 />
               </Field>
+              {verification.everyone ? null : (
+                <Field label={t.raw('Captcha from risk score')}>
+                  <NumberInput
+                    value={verification.threshold}
+                    min={1}
+                    max={100}
+                    onChange={(threshold) => patchVerification({ threshold })}
+                  />
+                </Field>
+              )}
               <Field label={t.raw('Tries')}>
                 <NumberInput
                   value={verification.attempts}

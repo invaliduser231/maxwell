@@ -70,7 +70,11 @@ export function securityCommands(
             color: active ? palette.warning : palette.south,
             title: copy.status.title,
             description: lines(
-              copy.status.verification(config.verification.enabled, config.verification.threshold),
+              copy.status.verification(
+                config.verification.enabled,
+                config.verification.everyone,
+                config.verification.threshold,
+              ),
               copy.status.raid(
                 config.raid.enabled,
                 active?.endsAt ? timestamp(active.endsAt, 'R') : null,

@@ -132,8 +132,8 @@ export const copy = catalog('security', en, (m) => ({
     replay: (url: string) => m.incident.replay({ url }),
   },
   status: {
-    verification: (on: boolean, threshold: number) =>
-      m.status.verification({ on: on ? 'yes' : 'no', threshold }),
+    verification: (on: boolean, everyone: boolean, threshold: number) =>
+      m.status.verification({ state: !on ? 'off' : everyone ? 'all' : 'score', threshold }),
     raid: (on: boolean, active: string | null) =>
       m.status.raid({ state: active ? 'active' : on ? 'on' : 'off', until: active ?? '' }),
     nuke: (on: boolean) => m.status.nuke({ on: on ? 'yes' : 'no' }),

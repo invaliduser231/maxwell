@@ -147,7 +147,7 @@
   },
   "status": {
     "title": "Security",
-    "verification": "{on, select, yes {Captcha ab Risikowert {threshold}} other {Captcha ist aus}}",
+    "verification": "{state, select, all {Captcha für jedes neue Mitglied} score {Captcha ab Risikowert {threshold}} other {Captcha ist aus}}",
     "raid": "{state, select, active {Raid-Modus an bis {until}} on {Raid-Wache an} other {Raid-Wache aus}}",
     "nuke": "{on, select, yes {Nuke-Wache an} other {Nuke-Wache aus}}",
     "honeypot": "{on, select, yes {{channels, plural, one {# Fallen-Kanal} other {# Fallen-Kanäle}}} other {Kein Honigtopf}}",
