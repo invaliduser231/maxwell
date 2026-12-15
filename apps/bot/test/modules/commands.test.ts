@@ -132,6 +132,18 @@ describe('matching', () => {
     expect(matchers.keyword(starts, 'hey there')).toBeNull();
   });
 
+  it('ignores ids hidden in emojis, mentions and timestamps', () => {
+    const matchers = new Matchers();
+    const contains = command({ trigger: 'keyword', pattern: '67', mode: 'contains' });
+    expect(matchers.keyword(contains, 'siseben <:fishkn:1467203381234567890>')).toBeNull();
+    expect(
+      matchers.keyword(contains, 'hi <@1234567> <@&9675> <#6767> <t:1767225600:R>'),
+    ).toBeNull();
+    expect(matchers.keyword(contains, 'hi <a:67:123> there')).toEqual(['67']);
+    const exact = command({ trigger: 'keyword', pattern: ':wave:', mode: 'exact' });
+    expect(matchers.keyword(exact, '<:wave:1234>')).toEqual([':wave:']);
+  });
+
   it('runs regex triggers with groups', () => {
     const matchers = new Matchers();
     const regex = command({ trigger: 'regex', pattern: 'ticket #(\\d+)' });

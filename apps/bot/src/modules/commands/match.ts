@@ -30,6 +30,12 @@ export function invocation(body: string): Invocation | null {
   return { name: match[1].toLowerCase(), args: (match[2] ?? '').trim() };
 }
 
+export function visibleText(content: string): string {
+  return content
+    .replace(/<a?:(\w+):\d+>/g, ':$1:')
+    .replace(/<(?:@[!&]?|#)\d+>|<t:-?\d+(?::[a-zA-Z])?>/g, ' ');
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -66,11 +72,12 @@ export class Matchers {
   keyword(command: CustomCommand, content: string): string[] | null {
     const pattern = command.pattern.trim();
     if (!pattern) return null;
-    const text = command.caseSensitive ? content : content.toLowerCase();
+    const visible = visibleText(content);
+    const text = command.caseSensitive ? visible : visible.toLowerCase();
     const needle = command.caseSensitive ? pattern : pattern.toLowerCase();
     switch (command.mode) {
       case 'exact':
-        return text.trim() === needle ? [content.trim()] : null;
+        return text.trim() === needle ? [visible.trim()] : null;
       case 'startsWith':
         return text.trimStart().startsWith(needle) ? [needle] : null;
       case 'contains':
@@ -83,7 +90,7 @@ export class Matchers {
             flags,
           );
         });
-        const found = regex?.exec(content);
+        const found = regex?.exec(visible);
         return found ? [found[0]] : null;
       }
     }
