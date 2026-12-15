@@ -8,7 +8,8 @@
     "vote": "Vota por Maxwell en fluxerlist y desbloquea para ti todos los módulos bloqueados.",
     "mydata": "Te envía todo lo que Maxwell guarda sobre ti en esta comunidad.",
     "forgetme": "Borra tus niveles, moneda, cartas y otros datos en esta comunidad.",
-    "afk": "Te marca como ausente. Quien te mencione verá tu nota hasta que vuelvas a escribir."
+    "afk": "Te marca como ausente. Quien te mencione verá tu nota hasta que vuelvas a escribir.",
+    "avatar": "Muestra el avatar de alguien a tamaño completo."
   },
   "ping": {
     "first": "Pong.",
@@ -53,6 +54,11 @@
       "EmbedLinks": "todo lo que no sea texto plano",
       "AddReactions": "las reacciones"
     }
+  },
+  "avatar": {
+    "unknown": "No encuentro a ese usuario.",
+    "server": "Avatar del servidor",
+    "global": "Avatar global"
   },
   "afk": {
     "set": "{hasReason, select, yes {Estás ausente: {reason}} other {Estás ausente.}}",

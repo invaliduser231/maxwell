@@ -19,6 +19,7 @@ import type { Logger } from '../log.js';
 import { flatten } from '../ui/markdown.js';
 import { channelPermissions, type WireOverwrite } from './permissions.js';
 import type {
+  AvatarRef,
   BanOptions,
   ChannelInput,
   ChannelRef,
@@ -630,6 +631,23 @@ export class FluxerPlatform implements Platform {
     try {
       const guild = await this.#client.guilds.resolve(snowflake(guildId));
       return toMemberRef(await guild.members.resolve(snowflake(userId)));
+    } catch {
+      return null;
+    }
+  }
+
+  async avatar(guildId: string | null, userId: string): Promise<AvatarRef | null> {
+    try {
+      const id = snowflake(userId);
+      const cached = this.#client.users.get(id);
+      const user = await this.#client.users.fetch(id, { force: !cached?.username });
+      const guild = guildId ? this.#client.guilds.get(guildId) : undefined;
+      const member = guild ? await guild.members.resolve(id).catch(() => null) : null;
+      return {
+        name: member?.displayName ?? user.globalName ?? user.username,
+        global: user.displayAvatarURL({ size: AVATAR_SIZE }),
+        server: member?.avatarURL({ size: AVATAR_SIZE }) ?? null,
+      };
     } catch {
       return null;
     }
@@ -1252,6 +1270,8 @@ function isStatus(error: unknown, status: number): boolean {
     error.statusCode === status
   );
 }
+
+const AVATAR_SIZE = 1024;
 
 function toUserRef(user: User): UserRef {
   return {

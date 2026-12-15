@@ -8,7 +8,8 @@
     "vote": "Stimm auf fluxerlist für Maxwell ab und schalte alle gesperrten Module für dich frei.",
     "mydata": "Schickt dir alles, was Maxwell in dieser Community über dich speichert.",
     "forgetme": "Löscht deine Levels, Währung, Karten und andere Daten in dieser Community.",
-    "afk": "Meldet dich ab. Wer dich erwähnt, sieht deine Notiz, bis du wieder schreibst."
+    "afk": "Meldet dich ab. Wer dich erwähnt, sieht deine Notiz, bis du wieder schreibst.",
+    "avatar": "Zeigt den Avatar von jemandem in voller Größe."
   },
   "ping": {
     "first": "Pong.",
@@ -53,6 +54,11 @@
       "EmbedLinks": "alles außer reinem Text",
       "AddReactions": "Reaktionen"
     }
+  },
+  "avatar": {
+    "unknown": "Diesen Nutzer finde ich nicht.",
+    "server": "Server-Avatar",
+    "global": "Globaler Avatar"
   },
   "afk": {
     "set": "{hasReason, select, yes {Du bist weg: {reason}} other {Du bist weg.}}",

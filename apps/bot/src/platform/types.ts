@@ -33,6 +33,12 @@ export interface UserRef {
   globalName?: string | null;
 }
 
+export interface AvatarRef {
+  name: string;
+  global: string;
+  server: string | null;
+}
+
 export interface MemberRef {
   guildId: string;
   user: UserRef;
@@ -417,6 +423,7 @@ export interface Platform {
   user(userId: string): Promise<UserRef | null>;
   guild(guildId: string): Promise<GuildRef | null>;
   member(guildId: string, userId: string): Promise<MemberRef | null>;
+  avatar(guildId: string | null, userId: string): Promise<AvatarRef | null>;
   isMember(guildId: string, userId: string): Promise<boolean | null>;
   memberRoles(guildId: string, after: string | null, limit: number): Promise<MemberRoles[] | null>;
   roles(guildId: string): Promise<RoleRef[]>;

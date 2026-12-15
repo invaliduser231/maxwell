@@ -6,6 +6,7 @@ import { moduleText } from '../../ui/modules.js';
 import { chunk } from '../../ui/paginator.js';
 import { palette } from '../../ui/palette.js';
 import { permissionNames } from '../../ui/voice.js';
+import { avatarCommand } from './avatar.js';
 import { copy } from './copy.js';
 
 const ping: Command = {
@@ -270,4 +271,4 @@ const vote: Command = {
   },
 };
 
-export const generalCommands: Command[] = [help, ping, prefix, about, vote, entropy];
+export const generalCommands: Command[] = [help, ping, prefix, about, vote, entropy, avatarCommand];

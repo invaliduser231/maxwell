@@ -8,7 +8,8 @@
     "vote": "Vote for Maxwell on fluxerlist and unlock every locked module for you.",
     "mydata": "Sends you everything Maxwell stores about you in this community.",
     "forgetme": "Deletes your levels, currency, cards and other data in this community.",
-    "afk": "Marks you as away. Mentions of you get your note until you write again."
+    "afk": "Marks you as away. Mentions of you get your note until you write again.",
+    "avatar": "Shows someone's avatar in full size."
   },
   "ping": {
     "first": "Pong.",
@@ -53,6 +54,11 @@
       "EmbedLinks": "anything richer than plain text",
       "AddReactions": "reactions"
     }
+  },
+  "avatar": {
+    "unknown": "I can't find that user.",
+    "server": "Server avatar",
+    "global": "Global avatar"
   },
   "afk": {
     "set": "{hasReason, select, yes {You are away: {reason}} other {You are away.}}",
