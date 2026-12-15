@@ -135,6 +135,7 @@ export type MemberData = {
     won: boolean | null;
     createdAt: Date;
   }[];
+  ship?: 'off';
 };
 
 const USED_LIMIT = 1_000;
@@ -657,8 +658,36 @@ export class GamesStore {
       where guild_id = ${guildId} and (challenger = ${userId} or opponent = ${userId})
       order by id
     `;
-    if (scores.length === 0 && !hilo && duels.length === 0) return null;
-    return { scores: [...scores], hilo: hilo ?? null, duels: [...duels] };
+    const optedOut = (await this.shipOptedOut(guildId, [userId])).has(userId);
+    if (scores.length === 0 && !hilo && duels.length === 0 && !optedOut) return null;
+    return {
+      scores: [...scores],
+      hilo: hilo ?? null,
+      duels: [...duels],
+      ...(optedOut ? { ship: 'off' as const } : {}),
+    };
+  }
+
+  async shipOptedOut(guildId: string, userIds: readonly string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const rows = await this.sql<{ userId: string }[]>`
+      select user_id::text as "userId" from games_ship_optout
+      where guild_id = ${guildId} and user_id = any(${[...userIds]}::bigint[])
+    `;
+    return new Set(rows.map((row) => row.userId));
+  }
+
+  async setShip(guildId: string, userId: string, on: boolean): Promise<void> {
+    if (on) {
+      await this.sql`
+        delete from games_ship_optout where guild_id = ${guildId} and user_id = ${userId}
+      `;
+      return;
+    }
+    await this.sql`
+      insert into games_ship_optout (guild_id, user_id) values (${guildId}, ${userId})
+      on conflict do nothing
+    `;
   }
 
   async forget(guildId: string, userId: string): Promise<void> {

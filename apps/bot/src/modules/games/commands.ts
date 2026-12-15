@@ -11,6 +11,8 @@ import type { Coinflip } from './coinflip.js';
 import { copy } from './copy.js';
 import type { HigherLower } from './hilo.js';
 import type { Games } from './service.js';
+import type { Ship } from './ship.js';
+import { shipCopy } from './ship-copy.js';
 import type { Trivia } from './trivia.js';
 
 const PAGE_SIZE = 10;
@@ -61,6 +63,7 @@ export function gamesCommands(
   hilo: HigherLower,
   coinflip: Coinflip,
   blackjack: Blackjack,
+  ship: Ship,
 ): Command[] {
   const triviaCommand: Command = {
     name: 'trivia',
@@ -123,5 +126,33 @@ export function gamesCommands(
     },
   };
 
-  return [triviaCommand, coinflipCommand, higherlower, blackjackCommand];
+  const shipCommand: Command = {
+    name: 'ship',
+    aliases: ['match'],
+    description: shipCopy.commands.ship,
+    guildOnly: true,
+    cooldown: 5_000,
+    args: [
+      { name: 'member', type: 'user', optional: true },
+      { name: 'other', type: 'user', optional: true },
+    ],
+    subcommands: [
+      {
+        name: 'off',
+        description: shipCopy.commands.off,
+        guildOnly: true,
+        run: (ctx) => ship.toggle(ctx, false),
+      },
+      {
+        name: 'on',
+        description: shipCopy.commands.on,
+        guildOnly: true,
+        run: (ctx) => ship.toggle(ctx, true),
+      },
+    ],
+    examples: ['ship', 'ship @Lena', 'ship @Lena @Max', 'ship off'],
+    run: (ctx) => ship.run(ctx, ctx.args.string('member'), ctx.args.string('other')),
+  };
+
+  return [triviaCommand, coinflipCommand, higherlower, blackjackCommand, shipCommand];
 }

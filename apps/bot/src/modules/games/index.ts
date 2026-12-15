@@ -8,6 +8,7 @@ import { gamesCommands } from './commands.js';
 import { HigherLower } from './hilo.js';
 import { registerGamesJobs } from './jobs.js';
 import { Games } from './service.js';
+import { Ship } from './ship.js';
 import { Trivia } from './trivia.js';
 
 export default defineBotModule({
@@ -47,6 +48,6 @@ export default defineBotModule({
       forget: (guildId, userId) => games.store.forget(guildId, userId),
     });
 
-    return gamesCommands(games, trivia, hilo, coinflip, blackjack);
+    return gamesCommands(games, trivia, hilo, coinflip, blackjack, new Ship(games));
   },
 });

@@ -1,0 +1,59 @@
+{
+  "name": "Ship",
+  "commands": {
+    "ship": "Muestra qué tan bien encajan dos miembros.",
+    "off": "Evita que otros te shipeen.",
+    "on": "Deja que otros te vuelvan a shipear."
+  },
+  "best": "Tu mejor match aquí es {user}.",
+  "alone": "Nadie ha escrito aquí últimamente. Menciona a alguien para shipear.",
+  "unknownMember": "No encuentro a ese miembro aquí.",
+  "optedOut": "{name} no quiere que lo shipeen.",
+  "youOptedOut": "Desactivaste los ships. `{prefix}ship on` los vuelve a activar.",
+  "off": "Hecho. Aquí ya nadie puede shipearte. `{prefix}ship on` lo deshace.",
+  "on": "Ya te pueden volver a shipear.",
+  "plain": "**{title}**: {percent} %. {verdict}",
+  "maxwell": [
+    "Soy un bot. Tengo estándares.",
+    "No. Tengo una relación seria con la base de datos.",
+    "Halagador. Igual no."
+  ],
+  "bot": [
+    "Los bots no tienen citas. Tenemos que pensar en el uptime.",
+    "Eso es un bot. Déjalo fuera de esto."
+  ],
+  "self": [
+    "Amor propio. Sin comentarios.",
+    "La única persona que nunca te va a dejar.",
+    "No puedo discutir con eso."
+  ],
+  "tiers": {
+    "none": [
+      "No.",
+      "Lo revisé dos veces. Sigue siendo no.",
+      "Hay cosas que no deben ser. Esta es una."
+    ],
+    "low": [
+      "Estadísticamente improbable. Emocionalmente también.",
+      "Amigos. En un buen día.",
+      "Yo no planearía una boda."
+    ],
+    "meh": ["Ni bien ni mal.", "Posible, si no hay nadie más conectado.", "Hay algo. Es pequeño."],
+    "maybe": [
+      "Podría funcionar. O no.",
+      "Mejor que la mayoría. Eso no dice mucho.",
+      "Merece una segunda mirada."
+    ],
+    "good": [
+      "Esto de verdad podría funcionar.",
+      "Lo veo. A regañadientes.",
+      "Fuerte. Casi me impresiona."
+    ],
+    "great": [
+      "Hasta yo lo veo.",
+      "Esto es raro. No lo arruinen.",
+      "El destino hizo casi todo el trabajo."
+    ],
+    "perfect": ["Perfecto. Sin comentarios.", "100. Lo revisé. Dos veces."]
+  }
+}

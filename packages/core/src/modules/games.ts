@@ -71,6 +71,11 @@ export const gamesConfig = z.object({
       decks: z.number().int().min(1).max(8).default(4),
     })
     .prefault({}),
+  ship: z
+    .object({
+      enabled: z.boolean().default(true),
+    })
+    .prefault({}),
   stakes: z
     .object({
       min: z.number().int().min(1).max(1_000_000_000).default(10),
@@ -185,6 +190,17 @@ export default defineModule({
           active integer not null default 0,
           version integer not null default 0,
           expires_at timestamptz not null,
+          primary key (guild_id, user_id)
+        );
+      `,
+    },
+    {
+      id: '5-ship-optout',
+      up: `
+        create table games_ship_optout (
+          guild_id bigint not null,
+          user_id bigint not null,
+          created_at timestamptz not null default now(),
           primary key (guild_id, user_id)
         );
       `,

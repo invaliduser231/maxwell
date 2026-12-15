@@ -1,0 +1,63 @@
+{
+  "name": "Ship",
+  "commands": {
+    "ship": "Zeigt, wie gut zwei Mitglieder zusammenpassen.",
+    "off": "Verhindert, dass andere dich shippen.",
+    "on": "Erlaubt anderen wieder, dich zu shippen."
+  },
+  "best": "Dein bestes Match hier ist {user}.",
+  "alone": "Hier hat länger niemand geschrieben. Erwähne jemanden zum Shippen.",
+  "unknownMember": "Dieses Mitglied finde ich hier nicht.",
+  "optedOut": "{name} möchte nicht geshippt werden.",
+  "youOptedOut": "Du hast Shippen ausgeschaltet. `{prefix}ship on` schaltet es wieder ein.",
+  "off": "Erledigt. Hier kann dich niemand mehr shippen. `{prefix}ship on` macht es rückgängig.",
+  "on": "Du kannst wieder geshippt werden.",
+  "plain": "**{title}**: {percent} %. {verdict}",
+  "maxwell": [
+    "Ich bin ein Bot. Ich habe Ansprüche.",
+    "Nein. Ich bin fest mit der Datenbank zusammen.",
+    "Schmeichelhaft. Trotzdem nein."
+  ],
+  "bot": [
+    "Bots daten nicht. Wir müssen an unsere Uptime denken.",
+    "Das ist ein Bot. Lass ihn da raus."
+  ],
+  "self": [
+    "Selbstliebe. Keine Einwände.",
+    "Die eine Person, die dich nie verlässt.",
+    "Dagegen kann ich nichts sagen."
+  ],
+  "tiers": {
+    "none": [
+      "Nein.",
+      "Ich habe zweimal nachgesehen. Immer noch nein.",
+      "Manches soll nicht sein. Das hier zum Beispiel."
+    ],
+    "low": [
+      "Statistisch unwahrscheinlich. Emotional auch.",
+      "Freunde. An einem guten Tag.",
+      "Ich würde keine Hochzeit planen."
+    ],
+    "meh": [
+      "Nicht gut, nicht schlecht.",
+      "Möglich, wenn sonst keiner online ist.",
+      "Da ist etwas. Es ist klein."
+    ],
+    "maybe": [
+      "Könnte klappen. Könnte auch nicht.",
+      "Besser als die meisten. Das heißt nicht viel.",
+      "Einen zweiten Blick wert."
+    ],
+    "good": [
+      "Das könnte tatsächlich klappen.",
+      "Ich sehe es. Widerwillig.",
+      "Stark. Ich bin fast beeindruckt."
+    ],
+    "great": [
+      "Sogar ich sehe es.",
+      "Selten. Vermasselt es nicht.",
+      "Das Schicksal hat hier die meiste Arbeit gemacht."
+    ],
+    "perfect": ["Perfekt. Keine Einwände.", "100. Ich habe nachgesehen. Zweimal."]
+  }
+}

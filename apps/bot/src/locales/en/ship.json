@@ -1,0 +1,56 @@
+{
+  "name": "Ship",
+  "commands": {
+    "ship": "Shows how well two members go together.",
+    "off": "Stops others from shipping you.",
+    "on": "Lets others ship you again."
+  },
+  "best": "Your best match here is {user}.",
+  "alone": "Nobody wrote here lately. Mention someone to ship.",
+  "unknownMember": "I can't find that member here.",
+  "optedOut": "{name} doesn't want to be shipped.",
+  "youOptedOut": "You turned shipping off. `{prefix}ship on` turns it back on.",
+  "off": "Done. Nobody can ship you here anymore. `{prefix}ship on` undoes it.",
+  "on": "You can be shipped again.",
+  "plain": "**{title}**: {percent}%. {verdict}",
+  "maxwell": [
+    "I'm a bot. I have standards.",
+    "No. I'm in a committed relationship with the database.",
+    "Flattering. Still no."
+  ],
+  "bot": ["Bots don't date. We have uptime to think about.", "That's a bot. Leave it out of this."],
+  "self": [
+    "Self-love. No notes.",
+    "The one person who will never leave you.",
+    "Can't argue with that."
+  ],
+  "tiers": {
+    "none": [
+      "No.",
+      "I checked twice. Still no.",
+      "Some things are not meant to be. This is one of them."
+    ],
+    "low": [
+      "Statistically unlikely. Emotionally also unlikely.",
+      "Friends. On a good day.",
+      "I wouldn't plan a wedding."
+    ],
+    "meh": [
+      "Not great, not terrible.",
+      "Possible, if nobody else is online.",
+      "There is something. It's small."
+    ],
+    "maybe": [
+      "Could work. Could also not.",
+      "Better than most. That's not saying much.",
+      "Worth a second look."
+    ],
+    "good": [
+      "This could actually work.",
+      "I see it. Reluctantly.",
+      "Strong. I'm almost impressed."
+    ],
+    "great": ["Even I can see it.", "Rare. Don't mess it up.", "Fate did most of the work here."],
+    "perfect": ["Perfect. I have no notes.", "100. I checked. Twice."]
+  }
+}

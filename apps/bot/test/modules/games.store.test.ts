@@ -30,10 +30,23 @@ describe.skipIf(!url)('GamesStore', () => {
       'games_hilo',
       'games_duels',
       'games_trivia',
+      'games_ship_optout',
     ]) {
       await sql`delete from ${sql(table)} where guild_id = ${guild}`;
     }
     await sql.end();
+  });
+
+  it('remembers who does not want to be shipped', async () => {
+    const lena = '300000000000000001';
+    const max = '300000000000000002';
+    expect(await store.shipOptedOut(guild, [lena, max])).toEqual(new Set());
+    await store.setShip(guild, lena, false);
+    await store.setShip(guild, lena, false);
+    expect(await store.shipOptedOut(guild, [lena, max])).toEqual(new Set([lena]));
+    expect((await store.memberData(guild, lena))?.ship).toBe('off');
+    await store.setShip(guild, lena, true);
+    expect(await store.shipOptedOut(guild, [lena])).toEqual(new Set());
   });
 
   it('counts in turns and resets on a mistake', async () => {
