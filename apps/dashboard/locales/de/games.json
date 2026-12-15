@@ -83,5 +83,11 @@
   "Blackjack": "Blackjack",
   "Time per move": "Zeit pro Zug",
   "Decks in the shoe": "Kartendecks im Schlitten",
-  "Math counts too, like sqrt(16) or 2*3.": "Rechnungen zählen auch, etwa sqrt(16) oder 2*3."
+  "Math counts too, like sqrt(16) or 2*3.": "Rechnungen zählen auch, etwa sqrt(16) oder 2*3.",
+  "Ship": "Ship",
+  "You and the member.": "Du und das Mitglied.",
+  "Two members.": "Zwei Mitglieder.",
+  "Your best match among the people who wrote in the channel lately.": "Dein bestes Match unter denen, die zuletzt im Kanal geschrieben haben.",
+  "Nobody can ship you anymore. On turns it back on.": "Niemand kann dich mehr shippen. Mit on geht es wieder.",
+  "Every pair has one fixed result. Asking again does not change it.": "Jedes Paar hat ein festes Ergebnis. Nochmal fragen ändert nichts."
 }

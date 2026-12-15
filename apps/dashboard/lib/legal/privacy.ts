@@ -1,7 +1,7 @@
 export const privacy = `
 # Privacy Policy
 
-Last updated: 2026-11-02
+Last updated: 2026-12-15
 
 ## 1. Summary
 
@@ -70,7 +70,7 @@ Maxwell receives messages and events from the communities it is in, such as mess
 - **Logs:** Maxwell keeps up to the last 2,000 messages per community in memory only, so it can show the old text when a message is edited or deleted. Nothing of this is written to our database, and it is gone when the bot restarts. The log entries themselves are posted into a channel of the community and then belong to the community.
 - **Invites and joins:** when a member joined or left, which invite they used and who created it; deleted 12 months after the member left.
 - **Welcome and roles:** whether a member accepted the rules; roles a member had, so they can be given back on rejoin (deleted 180 days after leaving by default); temporary roles until they run out. If admins set up roles for activity, the number of messages per member and day, deleted after 90 days, and who got such a role.
-- **Levels, economy, collection and games:** XP, balances, transactions, purchases, inventory, cards, trades, scores and activity counts. Activity counts for the collection are deleted after 400 days.
+- **Levels, economy, collection and games:** XP, balances, transactions, purchases, inventory, cards, trades, scores and activity counts, and whether a member turned shipping off. Activity counts for the collection are deleted after 400 days.
 - **Tickets and modmail:** tickets with opener, members, subject and rating, and, if transcripts are on (the default), every message in the ticket with author, name, avatar link, content, attachment names and links and edits. Closed tickets are deleted with their transcript 12 months after closing. When someone sends Maxwell a direct message, we store the DM channel so replies can reach them.
 - **Forms, suggestions, events, polls and giveaways:** answers, suggestions, votes, sign-ups, entries and winners.
 - **Starboard:** the author and content of starred messages.

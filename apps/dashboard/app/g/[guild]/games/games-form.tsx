@@ -47,15 +47,25 @@ interface EconomyView {
   perWin: number;
 }
 
-type ConfigKey = 'trivia' | 'counting' | 'wordchain' | 'higherLower' | 'coinflip' | 'blackjack';
+type ConfigKey =
+  | 'trivia'
+  | 'counting'
+  | 'wordchain'
+  | 'higherLower'
+  | 'coinflip'
+  | 'blackjack'
+  | 'ship';
 
-const list: { key: GameKey; config: ConfigKey; name: Key }[] = [
+type ListKey = GameKey | 'ship';
+
+const list: { key: ListKey; config: ConfigKey; name: Key }[] = [
   { key: 'trivia', config: 'trivia', name: 'Trivia' },
   { key: 'counting', config: 'counting', name: 'Counting' },
   { key: 'wordchain', config: 'wordchain', name: 'Word chain' },
   { key: 'higherlower', config: 'higherLower', name: 'Higher or lower' },
   { key: 'coinflip', config: 'coinflip', name: 'Coinflip duels' },
   { key: 'blackjack', config: 'blackjack', name: 'Blackjack' },
+  { key: 'ship', config: 'ship', name: 'Ship' },
 ];
 
 const gameNames: Record<GameKey, Key> = {
@@ -746,6 +756,28 @@ function CoinflipEditor({ prefix }: { prefix: string }) {
   );
 }
 
+function ShipEditor({ prefix }: { prefix: string }) {
+  const t = useT();
+  const rows: [string, Key][] = [
+    [`${prefix}ship @member`, 'You and the member.'],
+    [`${prefix}ship @member @member`, 'Two members.'],
+    [`${prefix}ship`, 'Your best match among the people who wrote in the channel lately.'],
+    [`${prefix}ship off`, 'Nobody can ship you anymore. On turns it back on.'],
+  ];
+  return (
+    <PanelBody>
+      <p className="mx-sub" style={{ margin: 0 }}>
+        {t('Every pair has one fixed result. Asking again does not change it.')}
+      </p>
+      {rows.map(([command, label]) => (
+        <p key={command} className="mx-sub" style={{ margin: 0 }}>
+          <span className="mx-kbd">{command}</span> {t(label)}
+        </p>
+      ))}
+    </PanelBody>
+  );
+}
+
 function BlackjackEditor({ prefix }: { prefix: string }) {
   const t = useT();
   const { value, set } = useDraft<GamesConfig>();
@@ -791,7 +823,9 @@ function BoardSelect({
       value={value}
       options={[
         { value: 'all', label: t('All games') },
-        ...list.map((game) => ({ value: game.key, label: t(gameNames[game.key]) })),
+        ...list.flatMap((game) =>
+          game.key === 'ship' ? [] : [{ value: game.key, label: t(gameNames[game.key]) }],
+        ),
       ]}
       onChange={(next) => onChange(next as 'all' | GameKey)}
     />
@@ -942,14 +976,14 @@ export function GamesForm({
   const t = useT();
   const { value, set } = useDraft<GamesConfig>();
   const channelName = useChannelName();
-  const [selected, setSelected] = useState<GameKey>('trivia');
+  const [selected, setSelected] = useState<ListKey>('trivia');
   const current = list.find((game) => game.key === selected) ?? list[0];
   const enabled = (key: ConfigKey) => value[key].enabled;
   const commandWhere =
     value.channelIds.length === 0
       ? t('Every channel')
       : value.channelIds.map((id) => channelName(id)).join(', ');
-  const where = (key: GameKey): string => {
+  const where = (key: ListKey): string => {
     switch (key) {
       case 'trivia':
         return commandWhere;
@@ -967,6 +1001,8 @@ export function GamesForm({
         return `${prefix}coinflip @member <stake>`;
       case 'blackjack':
         return `${prefix}blackjack <stake>`;
+      case 'ship':
+        return `${prefix}ship @member`;
     }
   };
   const stateFor = (game: 'counting' | 'wordchain') => {
@@ -1054,6 +1090,7 @@ export function GamesForm({
         {selected === 'higherlower' ? <HiloEditor prefix={prefix} /> : null}
         {selected === 'coinflip' ? <CoinflipEditor prefix={prefix} /> : null}
         {selected === 'blackjack' ? <BlackjackEditor prefix={prefix} /> : null}
+        {selected === 'ship' ? <ShipEditor prefix={prefix} /> : null}
       </Panel>
     </Grid>
   );
