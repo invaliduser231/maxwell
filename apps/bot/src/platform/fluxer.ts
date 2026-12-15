@@ -10,13 +10,14 @@ import {
   type Message,
   type MessageSendOptions,
   PermissionFlags,
-  type PermissionsBitField,
+  PermissionsBitField,
   type Role,
   Routes,
   type User,
 } from '@fluxerjs/core';
 import type { Logger } from '../log.js';
 import { flatten } from '../ui/markdown.js';
+import { channelPermissions, type WireOverwrite } from './permissions.js';
 import type {
   BanOptions,
   ChannelInput,
@@ -604,7 +605,7 @@ export class FluxerPlatform implements Platform {
     const guild = await this.#client.guilds.resolve(snowflake(guildId));
     const me = guild.members.me ?? (await guild.members.fetchMe());
     const channel = channelId ? guild.channels.get(channelId) : undefined;
-    return channel ? me.permissionsIn(channel) : me.permissions;
+    return channel ? permissionsIn(me, channel) : me.permissions;
   }
 
   async user(userId: string): Promise<UserRef | null> {
@@ -701,7 +702,7 @@ export class FluxerPlatform implements Platform {
     const canTalk = (channel: GuildChannel | undefined) =>
       channel !== undefined &&
       channel.type === TEXT_CHANNEL &&
-      hasAll(me.permissionsIn(channel), ['SendMessages']);
+      hasAll(permissionsIn(me, channel), ['SendMessages']);
 
     const system = guild.systemChannelId ? guild.channels.get(guild.systemChannelId) : undefined;
     if (canTalk(system)) return system?.id ?? null;
@@ -1134,7 +1135,7 @@ export class FluxerPlatform implements Platform {
 
     const member = await guild.members.resolve(snowflake(userId));
     const channel = channelId ? guild.channels.get(channelId) : undefined;
-    const granted = channel ? member.permissionsIn(channel) : member.permissions;
+    const granted = channel ? permissionsIn(member, channel) : member.permissions;
     return hasAll(granted, required);
   }
 
@@ -1224,6 +1225,18 @@ function contentTypeOf(name: string): string {
     html: 'text/html',
   };
   return (extension && types[extension]) || 'application/octet-stream';
+}
+
+function permissionsIn(member: GuildMember, channel: GuildChannel): PermissionsBitField {
+  return new PermissionsBitField(
+    channelPermissions(
+      member.permissions.bitfield,
+      channel.permissionOverwrites.toJSON() as WireOverwrite[],
+      member.guild.id,
+      member.id,
+      [...member.roles.roleIds],
+    ),
+  );
 }
 
 function hasAll(granted: PermissionsBitField, required: readonly Permission[]): boolean {

@@ -28,3 +28,49 @@ export function namedOverwrite(raw: RawOverwrite): {
     deny: permissionNames(raw.deny),
   };
 }
+
+export interface WireOverwrite {
+  id: string;
+  type: number;
+  allow?: string | null;
+  deny?: string | null;
+}
+
+const ROLE_OVERWRITE = 0;
+const MEMBER_OVERWRITE = 1;
+
+function wireBits(value: string | null | undefined): bigint {
+  try {
+    return BigInt(value || '0');
+  } catch {
+    return 0n;
+  }
+}
+
+export function channelPermissions(
+  base: bigint,
+  overwrites: readonly WireOverwrite[],
+  guildId: string,
+  memberId: string,
+  roleIds: readonly string[],
+): bigint {
+  if ((base & PermissionFlags.Administrator) !== 0n) return base;
+  let granted = base;
+  const everyone = overwrites.find(
+    (entry) => entry.type === ROLE_OVERWRITE && entry.id === guildId,
+  );
+  if (everyone) granted = (granted & ~wireBits(everyone.deny)) | wireBits(everyone.allow);
+  let allow = 0n;
+  let deny = 0n;
+  for (const entry of overwrites) {
+    if (entry.type !== ROLE_OVERWRITE || entry.id === guildId || !roleIds.includes(entry.id)) {
+      continue;
+    }
+    allow |= wireBits(entry.allow);
+    deny |= wireBits(entry.deny);
+  }
+  granted = (granted & ~deny) | allow;
+  const own = overwrites.find((entry) => entry.type === MEMBER_OVERWRITE && entry.id === memberId);
+  if (own) granted = (granted & ~wireBits(own.deny)) | wireBits(own.allow);
+  return granted;
+}
