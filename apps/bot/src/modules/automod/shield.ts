@@ -163,6 +163,7 @@ export class RaidShield {
       await this.ctx.services.platform.addRole(guildId, userId, raid.gateRoleId, audit.gateReason);
     } catch (error) {
       this.ctx.services.log.warn({ err: error, guild: guildId }, 'gate role could not be added');
+      await this.checkGate(guildId);
       return false;
     }
     const held = await this.store.hold(guildId, userId, incidentId, reason);
@@ -382,9 +383,30 @@ export class RaidShield {
         { id: gateRoleId, type: 'role', allow: [], deny: ['ViewChannel'] },
         audit.gateReason,
       )
-      .catch((error) =>
-        this.ctx.services.log.warn({ err: error, guild: change.guildId }, 'gate overwrite failed'),
-      );
+      .catch(async (error) => {
+        if (await this.checkGate(change.guildId)) return;
+        this.ctx.services.log.warn({ err: error, guild: change.guildId }, 'gate overwrite failed');
+      });
+  }
+
+  async forgetGate(guildId: string, roleId: string): Promise<boolean> {
+    const config = await this.ctx.config(guildId);
+    if (config.raid.gateRoleId !== roleId) return false;
+    await this.ctx.update(
+      guildId,
+      { raid: { ...config.raid, gateRoleId: null } },
+      { id: null },
+      audit.auditGateGone,
+    );
+    return true;
+  }
+
+  async checkGate(guildId: string): Promise<boolean> {
+    const roleId = (await this.ctx.config(guildId)).raid.gateRoleId;
+    if (!roleId) return false;
+    const roles = await this.ctx.services.platform.roles(guildId).catch(() => []);
+    if (roles.length === 0 || roles.some((role) => role.id === roleId)) return false;
+    return this.forgetGate(guildId, roleId);
   }
 
   async setupGate(guildId: string, by: Actor): Promise<string | null> {

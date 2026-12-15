@@ -91,6 +91,7 @@ export const audit = {
   auditBanAll: (count: number) =>
     count === 1 ? 'Banned 1 member from the gate' : `Banned ${count} members from the gate`,
   auditGateSetup: 'Set up the gate role',
+  auditGateGone: 'Cleared the gate role because it was deleted',
   gateRoleName: 'Gate',
   gateReason: 'Raid shield gate',
   banReason: 'Raid shield: banned from the gate',

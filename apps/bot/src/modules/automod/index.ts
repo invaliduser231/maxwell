@@ -167,7 +167,17 @@ export default defineBotModule({
     );
     ctx.on('roleCreate', ({ guildId }) => lookup.forgetRoles(guildId), { always: true });
     ctx.on('roleUpdate', ({ guildId }) => lookup.forgetRoles(guildId), { always: true });
-    ctx.on('roleDelete', ({ guildId }) => lookup.forgetRoles(guildId), { always: true });
+    ctx.on(
+      'roleDelete',
+      async ({ guildId, roleId }) => {
+        lookup.forgetRoles(guildId);
+        await shield.forgetGate(guildId, roleId);
+      },
+      { always: true },
+    );
+    ctx.on('guildAvailable', (guild) => shield.checkGate(guild.id).then(() => undefined), {
+      always: true,
+    });
     ctx.on('reaction', (reaction) => confirmations.handle(reaction), { always: true });
 
     ctx.job('dryrun', async (job) => {

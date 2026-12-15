@@ -59,8 +59,11 @@ export class Guard {
       try {
         await platform.removeRole(guildId, userId, roleId, reasons.passed);
       } catch (error) {
-        log.warn({ err: error, guild: guildId }, 'security gate role could not be removed');
-        return false;
+        const roles = await platform.roles(guildId).catch(() => []);
+        if (roles.length === 0 || roles.some((role) => role.id === roleId)) {
+          log.warn({ err: error, guild: guildId }, 'security gate role could not be removed');
+          return false;
+        }
       }
     }
     await this.automod.resolveHeld(guildId, [userId], 'let_in', by);

@@ -600,6 +600,21 @@ describe('verification', () => {
     expect(h.platform.edit).toHaveBeenCalled();
   });
 
+  it('lets members in by hand when the gate role was deleted', async () => {
+    const h = harness();
+    h.platform.removeRole.mockRejectedValueOnce(new Error('missing permissions'));
+    expect(await h.verifier.pass(guildId, '1003', '5')).toBe(true);
+    expect(h.automod.resolveHeld).toHaveBeenCalledWith(guildId, ['1003'], 'let_in', '5');
+
+    const kept = harness();
+    const [first, ...rest] = await kept.platform.roles();
+    if (!first) throw new Error('no roles');
+    kept.platform.roles.mockResolvedValue([first, ...rest, { ...first, id: '700000000000000001' }]);
+    kept.platform.removeRole.mockRejectedValueOnce(new Error('missing permissions'));
+    expect(await kept.verifier.pass(guildId, '1003', '5')).toBe(false);
+    expect(kept.automod.resolveHeld).not.toHaveBeenCalled();
+  });
+
   it('kicks after the last wrong try when set to kick', async () => {
     const h = harness({ verification: { enabled: true, attempts: 2, onExpire: 'kick' } });
     const member = join('1003', base, 3_600_000);
