@@ -55,6 +55,10 @@
     "name": "Events und Umfragen",
     "description": "Events mit Zusagen, dazu Umfragen."
   },
+  "birthdays": {
+    "name": "Geburtstage",
+    "description": "Glückwünsche und eine Rolle für den Tag."
+  },
   "starboard": {
     "name": "Starboard",
     "description": "Hebt die Nachrichten mit den meisten Sternen hervor."

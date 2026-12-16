@@ -1,5 +1,6 @@
 import automod from './automod.js';
 import backups from './backups.js';
+import birthdays from './birthdays.js';
 import cards from './cards.js';
 import collection from './collection.js';
 import commands from './commands.js';
@@ -41,6 +42,7 @@ export const catalog: readonly ModuleDefinition[] = [
   suggestions,
   giveaways,
   events,
+  birthdays,
   starboard,
   counters,
   economy,

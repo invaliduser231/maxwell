@@ -55,6 +55,10 @@
     "name": "Events and polls",
     "description": "Events with RSVP, and polls."
   },
+  "birthdays": {
+    "name": "Birthdays",
+    "description": "Birthday wishes and a role for the day."
+  },
   "starboard": {
     "name": "Starboard",
     "description": "Highlights the most starred messages."

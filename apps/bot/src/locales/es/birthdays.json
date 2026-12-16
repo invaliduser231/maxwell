@@ -1,0 +1,27 @@
+{
+  "commands": {
+    "birthday": "Guarda tu cumpleaños o lo muestra.",
+    "remove": "Quita tu cumpleaños, o el de un miembro si eres del equipo.",
+    "birthdays": "Muestra los próximos cumpleaños."
+  },
+  "saved": "Listo. Tu cumpleaños es el {date}.",
+  "savedToday": "Listo. Tu cumpleaños es el {date}. Como es hoy, las felicitaciones empiezan el año que viene.",
+  "yours": "Tu cumpleaños es el {date}.",
+  "none": "No has guardado un cumpleaños aquí. `{prefix}birthday 14.03` guarda uno.",
+  "invalid": "No pude leer esa fecha. Prueba con `{prefix}birthday 14.03` o `{prefix}birthday 14 de marzo`.",
+  "ambiguous": "Eso pueden ser dos fechas. Escribe el mes con letras, como `{prefix}birthday 4 de marzo`.",
+  "notAllowed": "Aquí los cumpleaños son solo para miembros con uno de estos roles: {roles}.",
+  "removed": "Tu cumpleaños se ha quitado.",
+  "removedOther": "Se ha quitado el cumpleaños de {user}.",
+  "nothingToRemove": "No había ningún cumpleaños guardado.",
+  "staffOnly": "Solo el equipo puede quitar cumpleaños de otros miembros.",
+  "listTitle": "Próximos cumpleaños",
+  "listLine": "{date}  {user}",
+  "today": "hoy",
+  "tomorrow": "mañana",
+  "inDays": "en {days} días",
+  "empty": [
+    "Todavía no hay cumpleaños guardados. `{prefix}birthday 14.03` añade el tuyo.",
+    "Nadie ha compartido su cumpleaños todavía. `{prefix}birthday 14.03` empieza."
+  ]
+}

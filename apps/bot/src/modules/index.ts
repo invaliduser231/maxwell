@@ -1,6 +1,7 @@
 import type { BotModule } from '../runtime/module.js';
 import automod from './automod/index.js';
 import backups from './backups/index.js';
+import birthdays from './birthdays/index.js';
 import cards from './cards/index.js';
 import collection from './collection/index.js';
 import customCommands from './commands/index.js';
@@ -42,6 +43,7 @@ export const botModules: BotModule[] = [
   suggestions,
   giveaways,
   eventsModule,
+  birthdays,
   starboard,
   counters,
   economy,

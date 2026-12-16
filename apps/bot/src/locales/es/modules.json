@@ -55,6 +55,10 @@
     "name": "Eventos y encuestas",
     "description": "Eventos con confirmaciones, y encuestas."
   },
+  "birthdays": {
+    "name": "Cumpleaños",
+    "description": "Felicitaciones y un rol para el día."
+  },
   "starboard": {
     "name": "Starboard",
     "description": "Destaca los mensajes con más estrellas."

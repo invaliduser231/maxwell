@@ -1,0 +1,27 @@
+{
+  "commands": {
+    "birthday": "Saves your birthday or shows it.",
+    "remove": "Removes your birthday, or a member's for staff.",
+    "birthdays": "Lists the next birthdays."
+  },
+  "saved": "Got it. Your birthday is on {date}.",
+  "savedToday": "Got it. Your birthday is on {date}. Since that is today, the wishes start next year.",
+  "yours": "Your birthday is on {date}.",
+  "none": "You have not saved a birthday here. `{prefix}birthday 14.03` saves one.",
+  "invalid": "I could not read that date. Try `{prefix}birthday 14.03` or `{prefix}birthday March 14`.",
+  "ambiguous": "That could be two dates. Write the month as a word, like `{prefix}birthday March 4`.",
+  "notAllowed": "Birthdays here are only for members with one of these roles: {roles}.",
+  "removed": "Your birthday is gone.",
+  "removedOther": "{user}'s birthday is gone.",
+  "nothingToRemove": "There was no birthday to remove.",
+  "staffOnly": "Only staff can remove other members' birthdays.",
+  "listTitle": "Upcoming birthdays",
+  "listLine": "{date}  {user}",
+  "today": "today",
+  "tomorrow": "tomorrow",
+  "inDays": "in {days} days",
+  "empty": [
+    "No birthdays saved yet. `{prefix}birthday 14.03` adds yours.",
+    "Nobody has shared a birthday yet. `{prefix}birthday 14.03` starts it."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "commands": {
+    "birthday": "Speichert deinen Geburtstag oder zeigt ihn.",
+    "remove": "Entfernt deinen Geburtstag, für das Team auch den von Mitgliedern.",
+    "birthdays": "Zeigt die nächsten Geburtstage."
+  },
+  "saved": "Alles klar. Dein Geburtstag ist am {date}.",
+  "savedToday": "Alles klar. Dein Geburtstag ist am {date}. Weil das heute ist, gibt es die Glückwünsche erst nächstes Jahr.",
+  "yours": "Dein Geburtstag ist am {date}.",
+  "none": "Du hast hier keinen Geburtstag gespeichert. `{prefix}birthday 14.03` speichert einen.",
+  "invalid": "Das Datum kann ich nicht lesen. Versuch es mit `{prefix}birthday 14.03` oder `{prefix}birthday 14. März`.",
+  "ambiguous": "Das können zwei Daten sein. Schreib den Monat aus, etwa `{prefix}birthday 4. März`.",
+  "notAllowed": "Geburtstage gibt es hier nur für Mitglieder mit einer dieser Rollen: {roles}.",
+  "removed": "Dein Geburtstag ist entfernt.",
+  "removedOther": "Der Geburtstag von {user} ist entfernt.",
+  "nothingToRemove": "Da war kein Geburtstag gespeichert.",
+  "staffOnly": "Nur das Team kann Geburtstage anderer Mitglieder entfernen.",
+  "listTitle": "Nächste Geburtstage",
+  "listLine": "{date}  {user}",
+  "today": "heute",
+  "tomorrow": "morgen",
+  "inDays": "in {days} Tagen",
+  "empty": [
+    "Noch keine Geburtstage gespeichert. `{prefix}birthday 14.03` trägt deinen ein.",
+    "Noch hat niemand seinen Geburtstag geteilt. `{prefix}birthday 14.03` macht den Anfang."
+  ]
+}
