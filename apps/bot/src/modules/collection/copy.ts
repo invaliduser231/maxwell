@@ -87,6 +87,16 @@ export const copy = catalog('collection', en, (m) => ({
         rewards: andList(rewards),
       }),
     progress: (owned: number, total: number) => m.sets.progress({ owned, total }),
+    unknown: (name: string, prefix: string) => m.sets.unknown({ name, prefix }),
+    several: (names: string[]) => m.sets.several({ names: andList(names.map((n) => `**${n}**`)) }),
+    holders: (people: { userId: string; count: number }[]) =>
+      m.sets.holders({
+        users: andList(
+          people.map((p) =>
+            p.count > 1 ? `${mention.user(p.userId)} x${p.count}` : mention.user(p.userId),
+          ),
+        ),
+      }),
     roleReason: (name: string) => m.sets.roleReason({ name }),
   },
 }));

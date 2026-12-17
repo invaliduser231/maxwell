@@ -204,6 +204,29 @@ describe.skipIf(!url)('CollectionStore', () => {
     expect((await store.closeTrade(trade.id, 'expired', guild))?.status).toBe('expired');
   });
 
+  it('finds who holds missing cards, spares first and without the asker', async () => {
+    const home = randomId();
+    const c = '500000000000000003';
+    const d = '500000000000000004';
+    const sword = await store.createCard(home, { deck: 'gear', name: 'Sword', rarity: 'rare' });
+    const shield = await store.createCard(home, { deck: 'gear', name: 'Shield', rarity: 'common' });
+    const bow = await store.createCard(home, { deck: 'gear', name: 'Bow', rarity: 'common' });
+    await store.grant(home, a, [sword.id]);
+    await store.grant(home, b, [sword.id]);
+    await store.grant(home, c, [sword.id, sword.id, sword.id]);
+    await store.grant(home, d, [sword.id, shield.id]);
+    const holders = await store.holders(home, [sword.id, shield.id, bow.id, 'x'], d, 2);
+    expect(holders.get(sword.id)).toEqual([
+      { userId: c, count: 3 },
+      { userId: a, count: 1 },
+    ]);
+    expect(holders.has(shield.id)).toBe(false);
+    expect(holders.has(bow.id)).toBe(false);
+    expect(await store.holders(home, [], a)).toEqual(new Map());
+    await sql`delete from collection_owned where guild_id = ${home}`;
+    await sql`delete from collection_cards where guild_id = ${home}`;
+  });
+
   it('keeps wishlists bounded', async () => {
     const [dragon] = await store.findCards(guild, 'Dragon');
     if (!dragon) throw new Error('missing card');

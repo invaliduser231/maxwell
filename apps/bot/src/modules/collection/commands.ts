@@ -1,3 +1,5 @@
+import type { CardSet, CollectionConfig } from '@maxwell/core/modules/collection';
+import type { Card } from '@maxwell/core/stores/collection';
 import { mention, userId as parseUser } from '../../commands/mentions.js';
 import type { Command, GuildContext } from '../../commands/types.js';
 import type { Embed } from '../../platform/types.js';
@@ -6,6 +8,7 @@ import { chunk } from '../../ui/paginator.js';
 import { palette } from '../../ui/palette.js';
 import { money } from '../economy/wallets.js';
 import type { Activity } from './activity.js';
+import { ALBUM_MAX, type AlbumSlot, renderAlbum } from './album.js';
 import { copy } from './copy.js';
 import { setCards, setProgress, tierOf } from './draw.js';
 import type { Drops } from './drops.js';
@@ -17,8 +20,31 @@ import type { Trades } from './trades.js';
 
 const PAGE_SIZE = 15;
 const SETS_PAGE = 8;
+const SET_PAGE = 10;
+const FACE_BATCH = 12;
+const ALBUM_FILE = 'album.png';
 const USAGE = 15_000;
 const WISHLIST_LIMIT = 25;
+
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function findSet(list: readonly CardSet[], query: string): CardSet | CardSet[] | null {
+  const needle = fold(query);
+  if (!needle) return null;
+  const exact = list.find((set) => fold(set.name) === needle);
+  if (exact) return exact;
+  for (const test of [
+    (name: string) => name.startsWith(needle),
+    (name: string) => name.includes(needle),
+  ]) {
+    const hits = list.filter((set) => test(fold(set.name)));
+    if (hits.length === 1) return hits[0] ?? null;
+    if (hits.length > 1) return hits.slice(0, 5);
+  }
+  return null;
+}
 
 export interface CollectionDeps {
   collection: Collection;
@@ -232,12 +258,202 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
     },
   };
 
+  async function deckCardsFor(guildId: string, list: readonly CardSet[]) {
+    const deckCards = new Map<string, string[]>();
+    for (const set of list) {
+      if (set.deckId && !deckCards.has(set.deckId)) {
+        const cards = await store.cards(guildId, { deck: set.deckId, activeOnly: true });
+        deckCards.set(
+          set.deckId,
+          cards.map((card) => card.id),
+        );
+      }
+    }
+    return deckCards;
+  }
+
+  async function economyOf(guildId: string) {
+    return (await collection.wallets.active(guildId))
+      ? await collection.wallets.config(guildId)
+      : null;
+  }
+
+  function rewardParts(set: CardSet, economy: Awaited<ReturnType<typeof economyOf>>): string[] {
+    return [
+      economy && set.rewardAmount > 0 ? money(set.rewardAmount, economy.currency) : null,
+      set.rewardRoleId ? mention.role(set.rewardRoleId) : null,
+    ].filter((part): part is string => part !== null);
+  }
+
+  async function rewardsOf(
+    ctx: GuildContext,
+    set: CardSet,
+  ): Promise<{ parts: string[]; plain: string[] }> {
+    const economy = await economyOf(ctx.guildId);
+    const amount = economy && set.rewardAmount > 0 ? set.rewardAmount : 0;
+    const role = set.rewardRoleId
+      ? (await ctx.platform.roles(ctx.guildId)).find((r) => r.id === set.rewardRoleId)
+      : null;
+    return {
+      parts: rewardParts(set, economy),
+      plain: [
+        economy && amount > 0
+          ? `${count(amount)} ${amount === 1 ? economy.currency.singular : economy.currency.name}`
+          : null,
+        role ? `@${role.name}` : null,
+      ].filter((part): part is string => part !== null),
+    };
+  }
+
+  async function albumOf(
+    ctx: GuildContext,
+    set: CardSet,
+    ids: readonly string[],
+    owned: ReadonlySet<string>,
+    config: CollectionConfig,
+    reward: string[],
+  ): Promise<Buffer | null> {
+    if (ids.length === 0 || ids.length > ALBUM_MAX) return null;
+    const missing = await ctx.platform.missingBotPermissions(ctx.guildId, ctx.message.channelId, [
+      'AttachFiles',
+    ]);
+    if (missing.length > 0) return null;
+    const cards = [...(await store.cardsByIds(ctx.guildId, ids)).values()].sort(
+      (a, b) => a.number - b.number,
+    );
+    const style = await collection.style(ctx.guildId);
+    const slots: AlbumSlot[] = [];
+    for (const group of chunk(cards, FACE_BATCH)) {
+      slots.push(
+        ...(await Promise.all(
+          group.map(async (card) => {
+            const tier = tierOf(config.tiers, card.rarity);
+            const have = owned.has(card.id);
+            const face = have
+              ? await collection.faces.face(ctx.guildId, card, config, style)
+              : null;
+            return {
+              number: card.number,
+              name: card.name,
+              color: tier.color,
+              image: face?.image ?? null,
+              owned: have,
+            };
+          }),
+        )),
+      );
+    }
+    try {
+      return await renderAlbum(
+        { title: set.name, reward: reward.length > 0 ? copy.sets.reward(reward) : null, slots },
+        style,
+      );
+    } catch (error) {
+      ctx.services.log.warn({ err: error, guild: ctx.guildId, set: set.id }, 'album failed');
+      return null;
+    }
+  }
+
+  async function showSet(ctx: GuildContext, list: readonly CardSet[], query: string) {
+    const { voice } = ctx.services;
+    const found = findSet(list, query);
+    if (found === null) {
+      await ctx.reply({ content: copy.sets.unknown(query, ctx.prefix), deleteAfter: USAGE });
+      return;
+    }
+    if (Array.isArray(found)) {
+      await ctx.reply({
+        content: copy.sets.several(found.map((set) => set.name)),
+        deleteAfter: USAGE,
+      });
+      return;
+    }
+    const set = found;
+    const userId = ctx.message.author.id;
+    const [owned, done, deckCards, rewards, config] = await Promise.all([
+      store.ownedIds(ctx.guildId, userId),
+      store.setsDone(ctx.guildId, userId),
+      deckCardsFor(ctx.guildId, [set]),
+      rewardsOf(ctx, set),
+      collection.config(ctx.guildId),
+    ]);
+    const ids = setCards(set, deckCards);
+    const missingIds = ids.filter((id) => !owned.has(id));
+    const [cards, holders, album] = await Promise.all([
+      store.cardsByIds(ctx.guildId, missingIds),
+      store.holders(ctx.guildId, missingIds, userId),
+      albumOf(ctx, set, ids, owned, config, rewards.plain),
+    ]);
+    const missing = missingIds
+      .map((id) => cards.get(id))
+      .filter((card): card is Card => card !== undefined)
+      .sort((a, b) => a.number - b.number);
+    const head = album
+      ? []
+      : [
+          `${done.has(set.id) ? voice.icon('ok') : ''}${copy.sets.progress(ids.length - missingIds.length, ids.length)}`,
+          rewards.parts.length > 0 ? subtext(copy.sets.reward(rewards.parts)) : null,
+          '',
+        ];
+    const pages: Embed[] = chunk(missing, SET_PAGE).map((group) => ({
+      color: palette.north,
+      title: set.name,
+      description: lines(
+        ...head,
+        `**${copy.sets.missing}**`,
+        ...group.flatMap((card) => {
+          const people = holders.get(card.id) ?? [];
+          return [
+            `${code(`#${card.number}`)}  **${card.name}**  ${tierOf(config.tiers, card.rarity).name}`,
+            subtext(people.length > 0 ? copy.sets.holders(people) : copy.sets.nobody),
+          ];
+        }),
+      ),
+    }));
+    const [first] = pages;
+    if (missing.length === 0 || !first) {
+      await ctx.reply({
+        files: album ? [{ name: ALBUM_FILE, data: album }] : undefined,
+        embeds: [
+          {
+            color: palette.north,
+            title: set.name,
+            description: lines(...head, copy.sets.complete),
+            imageUrl: album ? `attachment://${ALBUM_FILE}` : undefined,
+          },
+        ],
+      });
+      return;
+    }
+    if (!album) {
+      await ctx.services.pages.send(ctx, pages);
+      return;
+    }
+    if (pages.length === 1) {
+      await ctx.reply({
+        files: [{ name: ALBUM_FILE, data: album }],
+        embeds: [{ ...first, imageUrl: `attachment://${ALBUM_FILE}` }],
+      });
+      return;
+    }
+    await ctx.reply({
+      files: [{ name: ALBUM_FILE, data: album }],
+      embeds: [{ color: palette.north, title: set.name, imageUrl: `attachment://${ALBUM_FILE}` }],
+    });
+    await ctx.services.pages.send(
+      ctx,
+      pages.map(({ title: _, ...page }) => page),
+    );
+  }
+
   const sets: Command = {
     name: 'sets',
     aliases: ['set'],
     description: copy.commands.sets,
     guildOnly: true,
     cooldown: 3_000,
+    args: [{ name: 'set', type: 'text', optional: true }],
+    examples: ['cards sets', 'cards set Bleach'],
     async run(ctx) {
       const { voice } = ctx.services;
       const config = await collection.config(ctx.guildId);
@@ -245,36 +461,27 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
         await ctx.reply(voice.empty('collection.sets', copy.sets.empty, ctx.seed));
         return;
       }
+      const query = ctx.args.string('set')?.trim();
+      if (query) {
+        await showSet(ctx, config.sets, query);
+        return;
+      }
       const userId = ctx.message.author.id;
-      const [owned, done] = await Promise.all([
+      const [owned, done, deckCards] = await Promise.all([
         store.ownedIds(ctx.guildId, userId),
         store.setsDone(ctx.guildId, userId),
+        deckCardsFor(ctx.guildId, config.sets),
       ]);
-      const deckCards = new Map<string, string[]>();
-      for (const set of config.sets) {
-        if (set.deckId && !deckCards.has(set.deckId)) {
-          const cards = await store.cards(ctx.guildId, { deck: set.deckId, activeOnly: true });
-          deckCards.set(
-            set.deckId,
-            cards.map((card) => card.id),
-          );
-        }
-      }
-      const economy = (await collection.wallets.active(ctx.guildId))
-        ? await collection.wallets.config(ctx.guildId)
-        : null;
-      const pages: Embed[] = chunk(config.sets, SETS_PAGE).map((group) => ({
+      const economy = await economyOf(ctx.guildId);
+      const indexed = config.sets.map((set) => ({ set, rewards: rewardParts(set, economy) }));
+      const pages: Embed[] = chunk(indexed, SETS_PAGE).map((group) => ({
         color: palette.north,
         title: copy.sets.title,
         description: lines(
-          ...group.flatMap((set) => {
+          ...group.flatMap(({ set, rewards }) => {
             const cards = setCards(set, deckCards);
             const have = setProgress(cards, owned);
             const finished = done.has(set.id);
-            const rewards = [
-              economy && set.rewardAmount > 0 ? money(set.rewardAmount, economy.currency) : null,
-              set.rewardRoleId ? mention.role(set.rewardRoleId) : null,
-            ].filter((part): part is string => part !== null);
             return [
               `${finished ? voice.icon('ok') : ''}**${set.name}**  ${copy.sets.progress(have, cards.length)}`,
               rewards.length > 0 ? subtext(copy.sets.reward(rewards)) : null,

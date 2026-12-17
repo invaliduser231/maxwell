@@ -5,7 +5,7 @@
     "pack": "Open a card pack. Uses one from the shop first, otherwise pays the price.",
     "trade": "Offer cards to a member. They can accept, or answer with cards of their own.",
     "wishlist": "Cards you want. You get pinged when one drops.",
-    "sets": "The sets here and how far along you are.",
+    "sets": "The sets here and how far along you are, or which cards of one set you still need.",
     "optin": "Put your own card into the community deck.",
     "optout": "Take your card out of the community deck. Every copy disappears.",
     "claim": "Grab the card that just dropped here.",
@@ -108,6 +108,12 @@
     "completed": "{hasRewards, select, yes {Set complete: **{name}**. {rewards}.} other {Set complete: **{name}**.}}",
     "completedBy": "{hasRewards, select, yes {{user} finished the set **{name}**. {rewards}.} other {{user} finished the set **{name}**.}}",
     "progress": "{owned} / {total}",
+    "unknown": "No set called {name}. `{prefix}cards sets` lists them.",
+    "several": "That fits more than one set: {names}.",
+    "holders": "Has it: {users}",
+    "nobody": "Nobody has it yet.",
+    "complete": "You have every card of this set.",
+    "missing": "Missing",
     "roleReason": "Completed the set {name}"
   },
   "optin": {

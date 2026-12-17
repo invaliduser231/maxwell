@@ -5,7 +5,7 @@
     "pack": "Öffnet ein Kartenpack. Nimmt zuerst eins aus dem Shop, sonst zahlst du den Preis.",
     "trade": "Biete jemandem Karten an. Er kann annehmen oder mit eigenen Karten antworten.",
     "wishlist": "Karten, die du haben willst. Du wirst gepingt, wenn eine droppt.",
-    "sets": "Die Sets hier und wie weit du bist.",
+    "sets": "Die Sets hier und wie weit du bist, oder welche Karten dir in einem Set noch fehlen.",
     "optin": "Bring deine eigene Karte ins Community-Deck.",
     "optout": "Nimm deine Karte aus dem Community-Deck. Jede Kopie verschwindet.",
     "claim": "Schnapp dir die Karte, die hier gerade gedroppt ist.",
@@ -108,6 +108,12 @@
     "completed": "{hasRewards, select, yes {Set komplett: **{name}**. {rewards}.} other {Set komplett: **{name}**.}}",
     "completedBy": "{hasRewards, select, yes {{user} hat das Set **{name}** komplett. {rewards}.} other {{user} hat das Set **{name}** komplett.}}",
     "progress": "{owned} / {total}",
+    "unknown": "Kein Set namens {name}. `{prefix}cards sets` listet alle.",
+    "several": "Das passt auf mehrere Sets: {names}.",
+    "holders": "Hat sie: {users}",
+    "nobody": "Hat noch niemand.",
+    "complete": "Du hast jede Karte dieses Sets.",
+    "missing": "Fehlt",
     "roleReason": "Set {name} komplett"
   },
   "optin": {

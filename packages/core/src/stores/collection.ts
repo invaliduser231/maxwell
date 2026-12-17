@@ -406,6 +406,34 @@ export class CollectionStore {
     return row?.owners ?? 0;
   }
 
+  async holders(
+    guildId: string,
+    cardIds: readonly string[],
+    exclude: string,
+    perCard = 3,
+  ): Promise<Map<string, { userId: string; count: number }[]>> {
+    const valid = [...new Set(cardIds)].filter((id) => /^\d{1,18}$/.test(id));
+    if (valid.length === 0) return new Map();
+    const rows = await this.sql<{ cardId: string; userId: string; count: number }[]>`
+      select card_id::text as "cardId", user_id::text as "userId", count from (
+        select card_id, user_id, count,
+          row_number() over (partition by card_id order by count desc, first_at, user_id) as rank
+        from collection_owned
+        where guild_id = ${guildId} and card_id = any(${valid}::bigint[])
+          and count > 0 and user_id <> ${exclude}
+      ) ranked
+      where rank <= ${perCard}
+      order by card_id, rank
+    `;
+    const holders = new Map<string, { userId: string; count: number }[]>();
+    for (const row of rows) {
+      const list = holders.get(row.cardId) ?? [];
+      list.push({ userId: row.userId, count: row.count });
+      holders.set(row.cardId, list);
+    }
+    return holders;
+  }
+
   async addActivity(
     guildId: string,
     counts: ReadonlyMap<string, number>,
