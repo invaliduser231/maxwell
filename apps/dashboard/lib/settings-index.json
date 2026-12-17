@@ -192,6 +192,38 @@
     "label": "Description"
   },
   {
+    "page": "birthdays",
+    "label": "Birthday wishes"
+  },
+  {
+    "page": "birthdays",
+    "label": "Channel"
+  },
+  {
+    "page": "birthdays",
+    "label": "Time of day"
+  },
+  {
+    "page": "birthdays",
+    "label": "Birthday role"
+  },
+  {
+    "page": "birthdays",
+    "label": "Role"
+  },
+  {
+    "page": "birthdays",
+    "label": "Who can save a birthday"
+  },
+  {
+    "page": "birthdays",
+    "label": "Preview"
+  },
+  {
+    "page": "birthdays",
+    "label": "Upcoming birthdays"
+  },
+  {
     "page": "cards",
     "label": "Style"
   },

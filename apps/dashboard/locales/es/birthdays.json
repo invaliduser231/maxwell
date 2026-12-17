@@ -1,0 +1,15 @@
+{
+  "Birthdays": "Cumpleaños",
+  "Birthday wishes": "Felicitaciones",
+  "Time of day": "Hora",
+  "In the timezone of the community.": "En la zona horaria de la comunidad.",
+  "Birthday role": "Rol de cumpleaños",
+  "Members keep it for 24 hours.": "Los miembros lo tienen durante 24 horas.",
+  "Who can save a birthday": "Quién puede guardar un cumpleaños",
+  "Everyone when no role is picked.": "Todos, si no eliges ningún rol.",
+  "Upcoming birthdays": "Próximos cumpleaños",
+  "{count} saved": "{count} guardados",
+  "No birthdays saved yet.": "Todavía no hay cumpleaños guardados.",
+  "Members save theirs with {command}.": "Los miembros guardan el suyo con {command}.",
+  "That birthday is already gone.": "Ese cumpleaños ya no está."
+}

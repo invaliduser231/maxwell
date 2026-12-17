@@ -2,6 +2,7 @@ import access from '@/locales/en/access.json';
 import audit from '@/locales/en/audit.json';
 import automod from '@/locales/en/automod.json';
 import backups from '@/locales/en/backups.json';
+import birthdays from '@/locales/en/birthdays.json';
 import cards from '@/locales/en/cards.json';
 import collection from '@/locales/en/collection.json';
 import commands from '@/locales/en/commands.json';
@@ -45,6 +46,7 @@ export const areas = [
   'audit',
   'automod',
   'backups',
+  'birthdays',
   'cards',
   'collection',
   'commands',
@@ -89,6 +91,7 @@ export const messages = {
   ...audit,
   ...automod,
   ...backups,
+  ...birthdays,
   ...cards,
   ...collection,
   ...commands,
