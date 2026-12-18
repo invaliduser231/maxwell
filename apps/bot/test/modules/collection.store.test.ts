@@ -227,6 +227,26 @@ describe.skipIf(!url)('CollectionStore', () => {
     await sql`delete from collection_cards where guild_id = ${home}`;
   });
 
+  it('reorders a deck by handing its numbers out again', async () => {
+    const home = randomId();
+    const one = await store.createCard(home, { deck: 'gear', name: 'Crown', rarity: 'legendary' });
+    const other = await store.createCard(home, { deck: 'misc', name: 'Rock', rarity: 'common' });
+    const two = await store.createCard(home, { deck: 'gear', name: 'Stick', rarity: 'common' });
+    const three = await store.createCard(home, { deck: 'gear', name: 'Rope', rarity: 'common' });
+    expect(await store.reorderDeck(home, 'gear', [two.id, three.id])).toBe(false);
+    expect(await store.reorderDeck(home, 'gear', [two.id, three.id, other.id])).toBe(false);
+    expect(await store.reorderDeck(home, 'gear', [two.id, two.id, one.id])).toBe(false);
+    expect(await store.reorderDeck(home, 'gear', [two.id, three.id, one.id])).toBe(true);
+    const gear = await store.cards(home, { deck: 'gear' });
+    expect(gear.map((card) => [card.name, card.number])).toEqual([
+      ['Stick', 1],
+      ['Rope', 3],
+      ['Crown', 4],
+    ]);
+    expect((await store.card(home, other.id))?.number).toBe(2);
+    await sql`delete from collection_cards where guild_id = ${home}`;
+  });
+
   it('keeps wishlists bounded', async () => {
     const [dragon] = await store.findCards(guild, 'Dragon');
     if (!dragon) throw new Error('missing card');

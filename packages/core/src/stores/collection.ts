@@ -163,7 +163,7 @@ export class CollectionStore {
       where guild_id = ${guildId}
         ${options.deck ? this.sql`and deck = ${options.deck}` : this.sql``}
         ${options.activeOnly ? this.sql`and active` : this.sql``}
-      order by id
+      order by number
       limit ${limit} offset ${Math.max(options.offset ?? 0, 0)}
     `;
   }
@@ -254,6 +254,37 @@ export class CollectionStore {
     const rows = await this
       .sql`delete from collection_cards where guild_id = ${guildId} and id = ${cardId} returning id`;
     return rows.length > 0;
+  }
+
+  async reorderDeck(guildId: string, deck: string, cardIds: readonly string[]): Promise<boolean> {
+    return this.sql.begin(async (tx) => {
+      await this.#lock(tx, guildId);
+      const rows = await tx<{ id: string; number: number }[]>`
+        select id::text as id, number from collection_cards
+        where guild_id = ${guildId} and deck = ${deck} and member_id is null
+        order by number
+      `;
+      const known = new Set(rows.map((row) => row.id));
+      if (
+        rows.length === 0 ||
+        cardIds.length !== rows.length ||
+        new Set(cardIds).size !== cardIds.length ||
+        cardIds.some((id) => !known.has(id))
+      ) {
+        return false;
+      }
+      const numbers = rows.map((row) => row.number);
+      await tx`
+        update collection_cards set number = -number
+        where guild_id = ${guildId} and id = any(${rows.map((row) => row.id)}::bigint[])
+      `;
+      await tx`
+        update collection_cards c set number = next.number
+        from unnest(${[...cardIds]}::bigint[], ${numbers}::int[]) as next(id, number)
+        where c.guild_id = ${guildId} and c.id = next.id
+      `;
+      return true;
+    });
   }
 
   async memberCard(guildId: string, memberId: string): Promise<Card | null> {
@@ -362,7 +393,7 @@ export class CollectionStore {
       select ${cardColumns(this.sql)}, o.count, o.first_at as "firstAt"
       from collection_owned o join collection_cards c on c.id = o.card_id
       where o.guild_id = ${guildId} and o.user_id = ${userId} and o.count > 0
-      order by c.deck, c.name, c.id
+      order by c.deck, c.number
       limit ${limit} offset ${Math.max(options.offset ?? 0, 0)}
     `;
   }
@@ -522,7 +553,7 @@ export class CollectionStore {
         (select count(*)::int from collection_owned o where o.card_id = c.id) as owners
       from collection_cards c
       where c.guild_id = ${guildId} and c.member_id is null
-      order by c.deck, c.id
+      order by c.deck, c.number
       limit ${Math.min(Math.max(limit, 1), 5_000)}
     `;
   }
