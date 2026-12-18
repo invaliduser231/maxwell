@@ -4,7 +4,7 @@ import type { Card } from '@maxwell/core/stores/collection';
 import { describe, expect, it, vi } from 'vitest';
 import type { Command, GuildContext } from '../../src/commands/types.js';
 import { albumLayout, renderAlbum } from '../../src/modules/collection/album.js';
-import { collectionCommands, findSet } from '../../src/modules/collection/commands.js';
+import { collectionCommands, findSet, setQuery } from '../../src/modules/collection/commands.js';
 import type { Embed, OutgoingMessage } from '../../src/platform/types.js';
 
 function set(name: string): CardSet {
@@ -36,6 +36,15 @@ describe('finding a set', () => {
 
   it('returns every candidate when the name fits several', () => {
     expect(findSet(sets, 'pokemon')).toEqual([sets[3], sets[4]]);
+  });
+
+  it('reads a trailing number as the page unless it is part of a set name', () => {
+    expect(setQuery(sets, 'Bleach 2')).toEqual({ query: 'Bleach', page: 1 });
+    expect(setQuery(sets, 'bleach set')).toEqual({ query: 'bleach set', page: 0 });
+    expect(setQuery([...sets, set('Season 2')], 'season 2')).toEqual({
+      query: 'season 2',
+      page: 0,
+    });
   });
 
   it('returns nothing for unknown names', () => {
@@ -104,6 +113,7 @@ function harness(options: { total: number; owned: number; files?: boolean }) {
   const owned = new Set(cards.slice(0, options.owned).map((c) => c.id));
   const replies: OutgoingMessage[] = [];
   const paged: Embed[][] = [];
+  const starts: number[] = [];
   const collection = {
     config: async () => config,
     style: async () => (await import('../../src/cards/theme.js')).defaultStyle,
@@ -139,14 +149,24 @@ function harness(options: { total: number; owned: number; files?: boolean }) {
       services: {
         voice: { icon: () => '', empty: () => 'empty' },
         log: { warn: vi.fn() },
-        pages: { send: vi.fn(async (_ctx: unknown, pages: Embed[]) => void paged.push(pages)) },
+        pages: {
+          send: vi.fn(async (_ctx: unknown, pages: Embed[], start = 0) => {
+            paged.push(pages);
+            starts.push(start);
+          }),
+        },
       },
       reply: vi.fn(async (out: OutgoingMessage) => {
         replies.push(out);
         return '1';
       }),
     }) as unknown as GuildContext;
-  return { run: (query: string) => sets.run?.(ctx(query)) as Promise<void>, replies, paged };
+  return {
+    run: (query: string) => sets.run?.(ctx(query)) as Promise<void>,
+    replies,
+    paged,
+    starts,
+  };
 }
 
 describe('set details', () => {
@@ -159,7 +179,7 @@ describe('set details', () => {
     const embed = reply?.embeds?.[0];
     expect(embed?.imageUrl).toBe('attachment://album.png');
     expect(embed?.description).toContain('**Card 18**');
-    expect(embed?.description).toContain(`<@${friend}> x2`);
+    expect(embed?.description).toContain(`Has it: <@${friend}> x2`);
     expect(embed?.description).not.toContain('17 / 22');
   });
 
@@ -170,6 +190,12 @@ describe('set details', () => {
     expect(replies[0]?.embeds?.[0]?.description).toBeUndefined();
     expect(paged[0]).toHaveLength(3);
     expect(paged[0]?.[0]?.title).toBeUndefined();
+  });
+
+  it('opens the page given after the set name', async () => {
+    const { run, starts } = harness({ total: 40, owned: 12 });
+    await run('Bleach 3');
+    expect(starts).toEqual([2]);
   });
 
   it('falls back to text with the progress when files are not allowed', async () => {

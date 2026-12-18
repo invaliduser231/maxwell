@@ -30,6 +30,14 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+export function setQuery(list: readonly CardSet[], input: string): { query: string; page: number } {
+  const match = /^(.+?)\s+(\d{1,3})$/.exec(input.trim());
+  if (!match?.[1] || !match[2] || list.some((set) => fold(set.name) === fold(input))) {
+    return { query: input.trim(), page: 0 };
+  }
+  return { query: match[1], page: Math.max(Number(match[2]) - 1, 0) };
+}
+
 export function findSet(list: readonly CardSet[], query: string): CardSet | CardSet[] | null {
   const needle = fold(query);
   if (!needle) return null;
@@ -354,8 +362,9 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
     }
   }
 
-  async function showSet(ctx: GuildContext, list: readonly CardSet[], query: string) {
+  async function showSet(ctx: GuildContext, list: readonly CardSet[], input: string) {
     const { voice } = ctx.services;
+    const { query, page } = setQuery(list, input);
     const found = findSet(list, query);
     if (found === null) {
       await ctx.reply({ content: copy.sets.unknown(query, ctx.prefix), deleteAfter: USAGE });
@@ -426,7 +435,7 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
       return;
     }
     if (!album) {
-      await ctx.services.pages.send(ctx, pages);
+      await ctx.services.pages.send(ctx, pages, page);
       return;
     }
     if (pages.length === 1) {
@@ -442,7 +451,8 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
     });
     await ctx.services.pages.send(
       ctx,
-      pages.map(({ title: _, ...page }) => page),
+      pages.map(({ title: _, ...rest }) => rest),
+      page,
     );
   }
 
@@ -453,7 +463,7 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
     guildOnly: true,
     cooldown: 3_000,
     args: [{ name: 'set', type: 'text', optional: true }],
-    examples: ['cards sets', 'cards set Bleach'],
+    examples: ['cards sets', 'cards set Bleach', 'cards set Bleach 2'],
     async run(ctx) {
       const { voice } = ctx.services;
       const config = await collection.config(ctx.guildId);
