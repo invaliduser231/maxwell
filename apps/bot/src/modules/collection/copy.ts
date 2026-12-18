@@ -91,6 +91,7 @@ export const copy = catalog('collection', en, (m) => ({
     several: (names: string[]) => m.sets.several({ names: andList(names.map((n) => `**${n}**`)) }),
     holders: (people: { userId: string; count: number }[]) =>
       m.sets.holders({
+        count: people.length,
         users: andList(
           people.map((p) =>
             p.count > 1 ? `${mention.user(p.userId)} x${p.count}` : mention.user(p.userId),

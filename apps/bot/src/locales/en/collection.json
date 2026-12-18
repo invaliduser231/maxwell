@@ -110,7 +110,7 @@
     "progress": "{owned} / {total}",
     "unknown": "No set called {name}. `{prefix}cards sets` lists them.",
     "several": "That fits more than one set: {names}.",
-    "holders": "Has it: {users}",
+    "holders": "{count, plural, one {Has it: {users}} other {Have it: {users}}}",
     "nobody": "Nobody has it yet.",
     "complete": "You have every card of this set.",
     "missing": "Missing",
