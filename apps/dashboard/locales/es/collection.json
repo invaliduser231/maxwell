@@ -122,5 +122,14 @@
   "Rarity of {name}": "Rareza de {name}",
   "Claim by reaction": "Reclamar con reacción",
   "Off means only {command} works": "Desactivado, solo funciona {command}",
-  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**Apareció una carta**\n-# Quien reaccione primero con {emoji} o escriba `{command}` se la lleva. Desaparece en {span}."
+  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**Apareció una carta**\n-# Quien reaccione primero con {emoji} o escriba `{command}` se la lleva. Desaparece en {span}.",
+  "Reorder": "Ordenar",
+  "Rarest last": "Más raras al final",
+  "Rarest first": "Más raras primero",
+  "Save order": "Guardar orden",
+  "Move {name}": "Mover {name}",
+  "Move up": "Subir",
+  "Move down": "Bajar",
+  "Cancel": "Cancelar",
+  "The cards changed. Reload and try again.": "Las cartas cambiaron. Recarga e inténtalo de nuevo."
 }

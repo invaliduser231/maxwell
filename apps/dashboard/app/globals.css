@@ -526,6 +526,42 @@
   grid-template-columns: 1fr minmax(150px, 220px);
   gap: 10px;
 }
+.mx-order-row {
+  user-select: none;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.mx-order-row[data-dragging] {
+  background: var(--mx-sunk);
+  outline: 1px solid var(--mx-north);
+  outline-offset: -1px;
+}
+.mx-order-number {
+  min-width: 44px;
+  color: var(--mx-muted);
+}
+.mx-grip {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  margin: -4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mx-muted);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.mx-grip:hover,
+.mx-grip:focus-visible {
+  color: var(--mx-text);
+  background: var(--mx-sunk);
+}
+.mx-order-row[data-dragging] .mx-grip {
+  cursor: grabbing;
+}
 .mx-card-edit {
   background: var(--mx-sunk);
   border-top: 1px solid var(--mx-line);

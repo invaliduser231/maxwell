@@ -8,7 +8,14 @@ import {
   type RarityTier,
 } from '@maxwell/core/modules/collection';
 import type { CollectionOverview } from '@maxwell/core/stores/collection';
-import { Fragment, useState, useTransition } from 'react';
+import {
+  Fragment,
+  type KeyboardEvent,
+  type PointerEvent,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import {
   AddPicker,
   ChannelMulti,
@@ -31,7 +38,7 @@ import { CloseIcon, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/
 import type { Key, Translator } from '@/lib/i18n';
 import { dataUrl, shrinkImage } from '@/lib/image';
 import { Invite, Small, StatStrip } from '../economy/bits';
-import { addCard, editCard, removeCard, setCardActive } from './actions';
+import { addCard, editCard, removeCard, reorderCards, setCardActive } from './actions';
 import type { CardView } from './cards';
 
 interface Sample {
@@ -595,7 +602,8 @@ function CardsPanel({
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [pending, start] = useTransition();
-  const list = cards.filter((card) => card.deck === deck.id);
+  const [ordering, setOrdering] = useState(false);
+  const list = cards.filter((card) => card.deck === deck.id).sort((a, b) => a.number - b.number);
   const imageUrl = (card: CardView) =>
     `/g/${guildId}/collection/image/${card.id}?v=${card.image ?? ''}`;
   const tierOf = (id: string) => value.tiers.find((tier) => tier.id === id) ?? value.tiers[0];
@@ -787,13 +795,48 @@ function CardsPanel({
                 }}
               />
             </label>
+            {list.length > 1 ? (
+              <button
+                type="button"
+                className="mx-btn"
+                aria-pressed={ordering}
+                disabled={progress !== null}
+                onClick={() => {
+                  setOrdering(!ordering);
+                  setAdding(false);
+                  setChanging(null);
+                }}
+              >
+                {t('Reorder')}
+              </button>
+            ) : null}
             <StatusText status={status} />
           </div>
         ) : (
           <span className="mx-sub">{t('Save to add cards.')}</span>
         )}
       </PanelBody>
-      {editable && adding ? (
+      {editable && ordering ? (
+        <DeckOrder
+          deckId={deck.id}
+          list={list}
+          tiers={value.tiers}
+          imageUrl={imageUrl}
+          onCancel={() => setOrdering(false)}
+          onSaved={(numbers) => {
+            setCards((previous) =>
+              previous.map((card) =>
+                numbers[card.id] === undefined
+                  ? card
+                  : { ...card, number: numbers[card.id] ?? card.number },
+              ),
+            );
+            setOrdering(false);
+            setStatus({ message: t('Saved.'), error: false });
+          }}
+        />
+      ) : null}
+      {editable && adding && !ordering ? (
         <div className="mx-panel-body" style={line}>
           <CardEditor
             card={null}
@@ -814,7 +857,7 @@ function CardsPanel({
           onSave={saveAll}
         />
       ) : null}
-      {list.length >= FILTER_FROM ? (
+      {ordering ? null : list.length >= FILTER_FROM ? (
         <div className="mx-panel-body mx-card-filter" style={line}>
           <input
             type="search"
@@ -844,7 +887,7 @@ function CardsPanel({
       {list.length > 0 && shown.length === 0 ? (
         <Empty mood="thinking">{t('No cards match.')}</Empty>
       ) : null}
-      {shown.map((card) => {
+      {(ordering ? [] : shown).map((card) => {
         const tier = tierOf(card.rarity);
         const color = tier?.color ?? '#8A8F98';
         const art = card.image ? (
@@ -987,6 +1030,221 @@ function CardsPanel({
         );
       })}
     </Panel>
+  );
+}
+
+function GripIcon() {
+  return (
+    <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">
+      {[3, 8, 13].flatMap((y) => [
+        <circle key={`a${y}`} cx="3.5" cy={y} r="1.4" fill="currentColor" />,
+        <circle key={`b${y}`} cx="8.5" cy={y} r="1.4" fill="currentColor" />,
+      ])}
+    </svg>
+  );
+}
+
+function StepIcon({ up }: { up?: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      <path
+        d={up ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+const EDGE = 64;
+
+function DeckOrder({
+  deckId,
+  list,
+  tiers,
+  imageUrl,
+  onCancel,
+  onSaved,
+}: {
+  deckId: string;
+  list: CardView[];
+  tiers: CollectionConfig['tiers'];
+  imageUrl: (card: CardView) => string;
+  onCancel: () => void;
+  onSaved: (numbers: Record<string, number>) => void;
+}) {
+  const { guildId } = useGuild();
+  const t = useT();
+  const [order, setOrder] = useState(() => list.map((card) => card.id));
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>(null);
+  const [pending, start] = useTransition();
+  const rows = useRef(new Map<string, HTMLDivElement>());
+  const byId = new Map(list.map((card) => [card.id, card]));
+  const numbers = list.map((card) => card.number).sort((a, b) => a - b);
+  const rank = (card: CardView) => {
+    const at = tiers.findIndex((tier) => tier.id === card.rarity);
+    return at === -1 ? tiers.length : at;
+  };
+  const changed = order.some((id, i) => id !== list[i]?.id);
+
+  const moveTo = (id: string, to: number) => {
+    setOrder((previous) => {
+      const from = previous.indexOf(id);
+      const target = Math.min(Math.max(to, 0), previous.length - 1);
+      if (from === -1 || from === target) return previous;
+      const next = previous.filter((entry) => entry !== id);
+      next.splice(target, 0, id);
+      return next;
+    });
+  };
+
+  const byRarity = (rarestLast: boolean) =>
+    setOrder((previous) =>
+      [...previous].sort((a, b) => {
+        const left = byId.get(a);
+        const right = byId.get(b);
+        if (!left || !right) return 0;
+        const diff = rank(left) - rank(right);
+        return rarestLast ? diff : -diff;
+      }),
+    );
+
+  const onMove = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!dragging) return;
+    const y = event.clientY;
+    if (y < EDGE) window.scrollBy(0, -12);
+    else if (y > window.innerHeight - EDGE) window.scrollBy(0, 12);
+    const to = order.filter((id) => {
+      if (id === dragging) return false;
+      const box = rows.current.get(id)?.getBoundingClientRect();
+      return box ? box.top + box.height / 2 < y : false;
+    }).length;
+    moveTo(dragging, to);
+  };
+
+  const onKey = (id: string, event: KeyboardEvent<HTMLButtonElement>) => {
+    const at = order.indexOf(id);
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    moveTo(id, at + step);
+  };
+
+  const save = () =>
+    start(async () => {
+      const result = await reorderCards(guildId, deckId, order);
+      if (result.ok && result.data) onSaved(result.data);
+      else if (!result.ok) setStatus({ message: result.error, error: true });
+    });
+
+  return (
+    <>
+      <div className="mx-panel-body mx-inline" style={line}>
+        <button type="button" className="mx-btn" disabled={pending} onClick={() => byRarity(true)}>
+          {t('Rarest last')}
+        </button>
+        <button type="button" className="mx-btn" disabled={pending} onClick={() => byRarity(false)}>
+          {t('Rarest first')}
+        </button>
+        <span style={{ flex: 1 }} />
+        <StatusText status={status} />
+        <button type="button" className="mx-btn" disabled={pending} onClick={onCancel}>
+          {t('Cancel')}
+        </button>
+        <button
+          type="button"
+          className="mx-btn mx-btn-primary"
+          disabled={pending || !changed}
+          onClick={save}
+        >
+          {t('Save order')}
+        </button>
+      </div>
+      {order.map((id, i) => {
+        const card = byId.get(id);
+        if (!card) return null;
+        const tier = tiers.find((entry) => entry.id === card.rarity);
+        const color = tier?.color ?? '#8A8F98';
+        return (
+          <div
+            key={id}
+            ref={(node) => {
+              if (node) rows.current.set(id, node);
+              else rows.current.delete(id);
+            }}
+            className="mx-row mx-order-row"
+            data-dragging={dragging === id ? '' : undefined}
+          >
+            <button
+              type="button"
+              className="mx-grip"
+              aria-label={t('Move {name}', { name: card.name })}
+              disabled={pending}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDragging(id);
+              }}
+              onPointerMove={onMove}
+              onPointerUp={() => setDragging(null)}
+              onPointerCancel={() => setDragging(null)}
+              onKeyDown={(event) => onKey(id, event)}
+            >
+              <GripIcon />
+            </button>
+            {card.image ? (
+              <img
+                src={imageUrl(card)}
+                alt=""
+                width={26}
+                height={34}
+                draggable={false}
+                style={{
+                  borderRadius: 4,
+                  objectFit: 'cover',
+                  border: `2px solid ${color}`,
+                  flexShrink: 0,
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                style={{ ...thumb(color), width: 26, height: 34, display: 'block' }}
+              />
+            )}
+            <span className="mx-mono mx-order-number">{`#${numbers[i] ?? card.number}`}</span>
+            <div className="mx-row-main">
+              <span className="mx-row-title">{card.name}</span>
+            </div>
+            <span className="mx-chip">
+              <span className="mx-dot" style={{ background: color }} />
+              {tier?.name ?? card.rarity}
+            </span>
+            <button
+              type="button"
+              className="mx-btn mx-btn-ghost"
+              aria-label={t('Move up')}
+              disabled={pending || i === 0}
+              onClick={() => moveTo(id, i - 1)}
+            >
+              <StepIcon up />
+            </button>
+            <button
+              type="button"
+              className="mx-btn mx-btn-ghost"
+              aria-label={t('Move down')}
+              disabled={pending || i === order.length - 1}
+              onClick={() => moveTo(id, i + 1)}
+            >
+              <StepIcon />
+            </button>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

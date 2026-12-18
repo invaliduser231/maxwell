@@ -122,5 +122,14 @@
   "Rarity of {name}": "Seltenheit von {name}",
   "Claim by reaction": "Per Reaktion einsammeln",
   "Off means only {command} works": "Aus heißt, nur {command} zählt",
-  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**Eine Karte ist gedroppt**\n-# Wer zuerst mit {emoji} reagiert oder `{command}` tippt, bekommt sie. Weg in {span}."
+  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**Eine Karte ist gedroppt**\n-# Wer zuerst mit {emoji} reagiert oder `{command}` tippt, bekommt sie. Weg in {span}.",
+  "Reorder": "Sortieren",
+  "Rarest last": "Seltenste zuletzt",
+  "Rarest first": "Seltenste zuerst",
+  "Save order": "Reihenfolge speichern",
+  "Move {name}": "{name} verschieben",
+  "Move up": "Nach oben",
+  "Move down": "Nach unten",
+  "Cancel": "Abbrechen",
+  "The cards changed. Reload and try again.": "Die Karten haben sich geändert. Lade neu und versuch es noch mal."
 }

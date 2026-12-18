@@ -171,3 +171,33 @@ export async function removeCard(guildId: string, id: string): Promise<Result> {
   revalidatePath(`/g/${guildId}/collection`);
   return { ok: true };
 }
+
+export async function reorderCards(
+  guildId: string,
+  deckId: string,
+  ids: unknown,
+): Promise<Result<Record<string, number>>> {
+  const check = await editor(guildId, 'collection');
+  if ('error' in check) return { ok: false, error: check.error };
+  const parsed = z.array(cardId).max(5_000).safeParse(ids);
+  if (!parsed.success) return { ok: false, error: 'The cards changed. Reload and try again.' };
+  const { sql, modules, audit } = db();
+  const config = await modules.get(guildId, 'collection', collectionConfig);
+  const deck = config.decks.find((entry) => entry.id === deckId);
+  if (!deck) return { ok: false, error: 'Save the deck first.' };
+  const store = new CollectionStore(sql);
+  if (!(await store.reorderDeck(guildId, deck.id, parsed.data))) {
+    return { ok: false, error: 'The cards changed. Reload and try again.' };
+  }
+  const cards = await store.cards(guildId, { deck: deck.id, limit: 5_000 });
+  await audit.record({
+    guildId,
+    actor: { id: check.access.user.id },
+    module: 'collection',
+    action: 'card.reorder',
+    summary: `Reordered the cards in ${deck.name}`,
+    undo: null,
+  });
+  revalidatePath(`/g/${guildId}/collection`);
+  return { ok: true, data: Object.fromEntries(cards.map((card) => [card.id, card.number])) };
+}

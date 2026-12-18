@@ -122,5 +122,14 @@
   "Rarity of {name}": "Rarity of {name}",
   "Claim by reaction": "Claim by reaction",
   "Off means only {command} works": "Off means only {command} works",
-  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}."
+  "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.": "**A card dropped**\n-# First to react with {emoji} or type `{command}` gets it. Gone in {span}.",
+  "Reorder": "Reorder",
+  "Rarest last": "Rarest last",
+  "Rarest first": "Rarest first",
+  "Save order": "Save order",
+  "Move {name}": "Move {name}",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Cancel": "Cancel",
+  "The cards changed. Reload and try again.": "The cards changed. Reload and try again."
 }
