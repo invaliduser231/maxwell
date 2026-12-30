@@ -1,9 +1,10 @@
 import { TopBar } from '@/components/top-bar';
 import { Empty, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import { getT, titled } from '@/lib/i18n/server';
+import { requireOperator } from '@/lib/operator';
 import { date, fullDate } from '@/lib/time';
 import { sourceLabels } from '../labels';
-import { type PersonView, requireOperator, reviewData } from './data';
+import { type PersonView, reviewData } from './data';
 import { ReviewActions } from './review-item';
 
 export const generateMetadata = titled('Shield disputes');
@@ -13,12 +14,12 @@ function who(person: PersonView): string {
 }
 
 export default async function ShieldReviewPage() {
-  const user = await requireOperator();
+  const user = await requireOperator('/shield/review');
   const [{ open, decisions }, t] = await Promise.all([reviewData(), getT()]);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <TopBar user={{ name: user.displayName, avatarUrl: user.avatarUrl }} />
+      <TopBar user={{ name: user.displayName, avatarUrl: user.avatarUrl }} operator />
       <main
         className="mx-stack"
         style={{ width: '100%', maxWidth: 900, margin: '0 auto', padding: '32px 16px', gap: 16 }}

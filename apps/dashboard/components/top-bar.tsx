@@ -4,9 +4,11 @@ import { Logo } from './ui';
 
 export function TopBar({
   user,
+  operator = false,
   overlay = false,
 }: {
   user?: { name: string; avatarUrl: string } | null;
+  operator?: boolean;
   overlay?: boolean;
 }) {
   return (
@@ -26,7 +28,7 @@ export function TopBar({
           Maxwell
         </span>
       </Link>
-      <AccountMenu user={user ?? null} />
+      <AccountMenu user={user ?? null} operator={operator} />
     </header>
   );
 }

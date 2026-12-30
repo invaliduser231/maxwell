@@ -12,7 +12,13 @@ const languages = [
   { code: 'es', label: 'Español' },
 ] as const;
 
-export function AccountMenu({ user }: { user: { name: string; avatarUrl: string } | null }) {
+export function AccountMenu({
+  user,
+  operator = false,
+}: {
+  user: { name: string; avatarUrl: string } | null;
+  operator?: boolean;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -110,6 +116,21 @@ export function AccountMenu({ user }: { user: { name: string; avatarUrl: string 
                 />
               </svg>
               {t('Dashboard')}
+            </Link>
+          ) : null}
+          {user && operator ? (
+            <Link href="/admin" role="menuitem" className="mx-popover-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {t('Admin')}
             </Link>
           ) : null}
           <div className="mx-lang" role="group" aria-label={t('Language')}>

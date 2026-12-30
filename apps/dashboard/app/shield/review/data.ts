@@ -2,12 +2,8 @@ import 'server-only';
 import type { ShieldSource } from '@maxwell/core/modules/security';
 import type { DisputeStatus } from '@maxwell/core/stores/shield-disputes';
 import { ShieldDisputeStore } from '@maxwell/core/stores/shield-disputes';
-import { notFound } from 'next/navigation';
-import { requireUser } from '@/lib/access';
 import { db } from '@/lib/db';
-import { env } from '@/lib/env';
-import { botGuild, type FluxerUser, userProfile } from '@/lib/fluxer';
-import { getSession } from '@/lib/session';
+import { botGuild, userProfile } from '@/lib/fluxer';
 
 export interface PersonView {
   id: string;
@@ -39,22 +35,6 @@ export interface DecisionView {
   note: string | null;
   records: number;
   createdAt: string;
-}
-
-export function isOperator(userId: string): boolean {
-  return env().OWNER_IDS.includes(userId);
-}
-
-export async function requireOperator(): Promise<FluxerUser> {
-  const user = await requireUser('/shield/review');
-  if (!isOperator(user.id)) notFound();
-  return user;
-}
-
-export async function operatorSession(): Promise<FluxerUser | null> {
-  const session = await getSession();
-  if (!session || !isOperator(session.user.id)) return null;
-  return session.user;
 }
 
 function lookup<T>(load: (id: string) => Promise<T | null>) {

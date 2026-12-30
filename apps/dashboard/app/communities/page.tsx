@@ -2,6 +2,7 @@ import { TopBar } from '@/components/top-bar';
 import { requireUser } from '@/lib/access';
 import { communities } from '@/lib/communities';
 import { titled } from '@/lib/i18n/server';
+import { isOperator } from '@/lib/operator';
 import { CommunityList } from './community-list';
 
 export const generateMetadata = titled('Choose a community');
@@ -12,7 +13,10 @@ export default async function Home() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <TopBar user={{ name: user.displayName, avatarUrl: user.avatarUrl }} />
+      <TopBar
+        user={{ name: user.displayName, avatarUrl: user.avatarUrl }}
+        operator={isOperator(user.id)}
+      />
       <main
         style={{
           flex: 1,

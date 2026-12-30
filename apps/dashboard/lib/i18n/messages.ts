@@ -1,4 +1,5 @@
 import access from '@/locales/en/access.json';
+import admin from '@/locales/en/admin.json';
 import audit from '@/locales/en/audit.json';
 import automod from '@/locales/en/automod.json';
 import backups from '@/locales/en/backups.json';
@@ -43,6 +44,7 @@ import welcome from '@/locales/en/welcome.json';
 
 export const areas = [
   'access',
+  'admin',
   'audit',
   'automod',
   'backups',
@@ -88,6 +90,7 @@ export const areas = [
 
 export const messages = {
   ...access,
+  ...admin,
   ...audit,
   ...automod,
   ...backups,

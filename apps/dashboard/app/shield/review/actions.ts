@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Result } from '@/lib/actions';
 import { db } from '@/lib/db';
-import { operatorSession } from './data';
+import { operatorSession } from '@/lib/operator';
 
 const input = z.object({
   id: z.string().regex(/^\d{1,19}$/),

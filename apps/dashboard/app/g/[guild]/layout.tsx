@@ -9,6 +9,7 @@ import { communities } from '@/lib/communities';
 import { db } from '@/lib/db';
 import { env } from '@/lib/env';
 import { guildChannels, guildEmojis, guildRoles } from '@/lib/fluxer';
+import { isOperator } from '@/lib/operator';
 import { pageGroups } from '@/lib/pages';
 import { inboxCounts } from './inbox/data';
 
@@ -66,7 +67,10 @@ export default async function GuildLayout({
       }}
     >
       <LiveProvider guildId={guildId}>
-        <TopBar user={{ name: access.user.displayName, avatarUrl: access.user.avatarUrl }} />
+        <TopBar
+          user={{ name: access.user.displayName, avatarUrl: access.user.avatarUrl }}
+          operator={isOperator(access.user.id)}
+        />
         <div className="mx-app">
           <div className="mx-side-slot">
             <Sidebar

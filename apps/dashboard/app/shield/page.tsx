@@ -3,11 +3,11 @@ import { TopBar } from '@/components/top-bar';
 import { Row } from '@/components/ui';
 import { requireUser } from '@/lib/access';
 import { getT, titled } from '@/lib/i18n/server';
+import { isOperator } from '@/lib/operator';
 import { date } from '@/lib/time';
 import { type DisputeView, type ListingView, shieldState } from './data';
 import { DisputeForm } from './dispute-form';
 import { sourceLabels } from './labels';
-import { isOperator } from './review/data';
 
 export const generateMetadata = titled('Maxwell Shield');
 
