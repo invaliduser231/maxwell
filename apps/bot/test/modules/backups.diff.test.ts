@@ -54,8 +54,10 @@ function snapshot(partial: Partial<SnapshotData>): SnapshotData {
 
 describe('permission bits', () => {
   it('matches the Fluxer permission flags', () => {
-    for (const [name, bit] of Object.entries(permissionBits)) {
-      expect(PermissionFlags[name as keyof typeof PermissionFlags]).toBe(1n << BigInt(bit));
+    for (const [name, flag] of Object.entries(PermissionFlags)) {
+      const bit = permissionBits[name as keyof typeof permissionBits];
+      expect(bit, name).toBeDefined();
+      expect(1n << BigInt(bit), name).toBe(flag);
     }
   });
 

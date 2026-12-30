@@ -44,13 +44,23 @@ export const permissionBits = {
   ManageRoles: 28,
   ManageWebhooks: 29,
   ManageExpressions: 30,
+  RequestToSpeak: 32,
+  ManageThreads: 34,
+  CreatePublicThreads: 35,
+  CreatePrivateThreads: 36,
   UseExternalStickers: 37,
+  SendMessagesInThreads: 38,
   ModerateMembers: 40,
+  UseSoundboard: 42,
   CreateExpressions: 43,
+  UseExternalSounds: 45,
+  SendPolls: 49,
   PinMessages: 51,
   BypassSlowmode: 52,
   UpdateRtcRegion: 53,
   ViewChannelMembers: 54,
+  ModerateStage: 55,
+  SeeVotesOnAnonymousPolls: 56,
 } as const;
 
 export type PermissionName = keyof typeof permissionBits;
