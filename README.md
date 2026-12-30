@@ -54,3 +54,7 @@ npx pnpm@12.14.0 --filter @maxwell/dashboard dev
 ```
 
 `pnpm db` starts a local Postgres from `compose.dev.yaml`. Integration tests need `TEST_DATABASE_URL` pointing at a separate database, for example `postgres://maxwell:maxwell@127.0.0.1:5432/maxwell_test`. Create it once with `docker compose -f compose.dev.yaml exec postgres createdb -U maxwell maxwell_test`.
+
+## Credits
+
+Icons: [Solar](https://www.figma.com/community/file/1166831539721848736) by 480 Design, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), paths shortened.

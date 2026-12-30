@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { icons } from '@/lib/icons';
+import { type PageInfo, POLE_COLOR } from '@/lib/pages';
 
 type Span = 3 | 4 | 5 | 6 | 7 | 8 | 12;
 
@@ -225,54 +227,32 @@ export function Logo({ size = 26 }: { size?: number }) {
   );
 }
 
-export function ModuleIcon({
-  d,
-  fill,
-  size = 18,
-  className = 'mx-nav-icon',
-}: {
-  d: string;
-  fill: string;
-  size?: number;
-  className?: string;
-}) {
+export function Glyph({ name, size = 20 }: { name: string; size?: number }) {
   return (
-    <svg
-      className={className}
-      width={size}
-      height={size}
-      viewBox="0 0 160 160"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      <path d="M18 152V80a62 62 0 0 1 124 0v72H95v-14a15 15 0 0 0-30 0v14z" style={{ fill }} />
-      <path d="M18 138h47v14H18zM95 138h47v14H95z" fill="#E6E6EA" />
-      <g transform="translate(80 78) scale(.74) translate(-80 -80)">
+    <svg className="mx-glyph" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      {(icons[name] ?? []).map((part) => (
         <path
-          d={d}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="15"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          key={part.d}
+          d={part.d}
+          fill="currentColor"
+          fillRule={part.even ? 'evenodd' : undefined}
+          clipRule={part.even ? 'evenodd' : undefined}
+          opacity={part.soft ? 0.5 : undefined}
         />
-      </g>
+      ))}
     </svg>
   );
 }
 
-export function Glyph({ d, size = 18 }: { d: string; size?: number }) {
+export function PageTile({ page, size = 40 }: { page: PageInfo; size?: number }) {
   return (
-    <svg className="mx-glyph" width={size} height={size} viewBox="28 28 104 104" aria-hidden="true">
-      <path
-        d={d}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span
+      className="mx-tile"
+      aria-hidden="true"
+      style={{ '--tile': POLE_COLOR[page.pole], width: size, height: size } as React.CSSProperties}
+    >
+      <Glyph name={page.icon} size={Math.round(size * 0.6)} />
+    </span>
   );
 }
 
