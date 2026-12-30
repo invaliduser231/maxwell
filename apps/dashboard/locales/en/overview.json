@@ -44,5 +44,16 @@
   "{n, plural, one {# open ticket} other {# open tickets}}": "{n, plural, one {# open ticket} other {# open tickets}}",
   "{n, plural, one {# answer to {form}} other {# answers to {form}}}": "{n, plural, one {# answer to {form}} other {# answers to {form}}}",
   "{n, plural, one {A {module} task keeps failing} other {# {module} tasks keep failing}}": "{n, plural, one {A {module} task keeps failing} other {# {module} tasks keep failing}}",
-  "{n, plural, one {# item} other {# items}}": "{n, plural, one {# item} other {# items}}"
+  "{n, plural, one {# item} other {# items}}": "{n, plural, one {# item} other {# items}}",
+  "No channel yet": "No channel yet",
+  "No panel yet": "No panel yet",
+  "Nothing active yet": "Nothing active yet",
+  "Not set up yet": "Not set up yet",
+  "Set up": "Set up",
+  "{n, plural, one {# module is on but not set up} other {# modules are on but not set up}}": "{n, plural, one {# module is on but not set up} other {# modules are on but not set up}}",
+  "Messages, 30 days": "Messages, 30 days",
+  "Joins, 30 days": "Joins, 30 days",
+  "{on} of {total} modules are on": "{on} of {total} modules are on",
+  "Welcome, Logs and AutoMod are a good start.": "Welcome, Logs and AutoMod are a good start.",
+  "Choose modules": "Choose modules"
 }

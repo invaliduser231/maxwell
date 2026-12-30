@@ -127,5 +127,9 @@
   "{n, plural, one {# pattern, wildcards allowed} other {# patterns, wildcards allowed}}": "{n, plural, one {# patrón, comodines permitidos} other {# patrones, comodines permitidos}}",
   "{n, plural, one {Raid shield held # account at the gate} other {Raid shield held # accounts at the gate}}": "{n, plural, one {La protección contra raids retuvo # cuenta en la entrada} other {La protección contra raids retuvo # cuentas en la entrada}}",
   "{n, plural, one {# account waiting at the gate} other {# accounts waiting at the gate}}": "{n, plural, one {# cuenta esperando en la entrada} other {# cuentas esperando en la entrada}}",
-  "{n, plural, one {# more account} other {# more accounts}}": "{n, plural, one {# cuenta más} other {# cuentas más}}"
+  "{n, plural, one {# more account} other {# more accounts}}": "{n, plural, one {# cuenta más} other {# cuentas más}}",
+  "Lockdown": "Cierre",
+  "Lockdown on a wave of joins": "Cierre ante muchas entradas",
+  "Security also starts its raid mode on a wave of joins.": "Seguridad también activa su modo raid ante muchas entradas.",
+  "Open Security": "Abrir Seguridad"
 }

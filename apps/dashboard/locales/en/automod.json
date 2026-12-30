@@ -127,5 +127,9 @@
   "{n, plural, one {# pattern, wildcards allowed} other {# patterns, wildcards allowed}}": "{n, plural, one {# pattern, wildcards allowed} other {# patterns, wildcards allowed}}",
   "{n, plural, one {Raid shield held # account at the gate} other {Raid shield held # accounts at the gate}}": "{n, plural, one {Raid shield held # account at the gate} other {Raid shield held # accounts at the gate}}",
   "{n, plural, one {# account waiting at the gate} other {# accounts waiting at the gate}}": "{n, plural, one {# account waiting at the gate} other {# accounts waiting at the gate}}",
-  "{n, plural, one {# more account} other {# more accounts}}": "{n, plural, one {# more account} other {# more accounts}}"
+  "{n, plural, one {# more account} other {# more accounts}}": "{n, plural, one {# more account} other {# more accounts}}",
+  "Lockdown": "Lockdown",
+  "Lockdown on a wave of joins": "Lockdown on a wave of joins",
+  "Security also starts its raid mode on a wave of joins.": "Security also starts its raid mode on a wave of joins.",
+  "Open Security": "Open Security"
 }

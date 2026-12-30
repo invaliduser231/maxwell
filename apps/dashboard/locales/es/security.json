@@ -242,5 +242,7 @@
   "{n, plural, one {# channel change} other {# channel changes}}": "{n, plural, one {# cambio de canal} other {# cambios de canal}}",
   "{n, plural, one {# role change} other {# role changes}}": "{n, plural, one {# cambio de rol} other {# cambios de rol}}",
   "{n, plural, one {# message deleted} other {# messages deleted}}": "{n, plural, one {# mensaje eliminado} other {# mensajes eliminados}}",
-  "{n, plural, one {Undo # action} other {Undo # actions}}": "{n, plural, one {Deshacer # acción} other {Deshacer # acciones}}"
+  "{n, plural, one {Undo # action} other {Undo # actions}}": "{n, plural, one {Deshacer # acción} other {Deshacer # acciones}}",
+  "Protection": "Protección",
+  "History": "Historial"
 }

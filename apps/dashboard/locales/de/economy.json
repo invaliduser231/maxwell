@@ -103,5 +103,7 @@
   "Vote on fluxerlist to see this.": "Vote auf fluxerlist, um das zu sehen.",
   "Nothing more.": "Mehr gibt es nicht.",
   "{n, plural, one {# source on} other {# sources on}}": "{n, plural, one {# Quelle an} other {# Quellen an}}",
-  "{n, plural, one {In # wallet} other {Across # wallets}}": "{n, plural, one {In # Geldbörse} other {Über # Geldbörsen}}"
+  "{n, plural, one {In # wallet} other {Across # wallets}}": "{n, plural, one {In # Geldbörse} other {Über # Geldbörsen}}",
+  "Currency and earning": "Währung und Verdienst",
+  "Nobody has earned anything yet.": "Noch hat niemand etwas verdient."
 }

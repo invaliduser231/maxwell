@@ -14,7 +14,7 @@
   "Welcome card": "Tarjeta de bienvenida",
   "Card title": "Título de la tarjeta",
   "Card subtitle": "Subtítulo de la tarjeta",
-  "Rules gate": "Filtro de normas",
+  "Rules gate": "Aceptar las normas",
   "A reaction on the rules post in {channel}": "Una reacción en el mensaje de normas en {channel}",
   "Rules channel": "Canal de normas",
   "Role for accepting": "Rol al aceptar",
@@ -50,7 +50,7 @@
   "Direct message to {name}": "Mensaje directo a {name}",
   "Last 7 days": "Últimos 7 días",
   "Joined": "Ingreso",
-  "Passed the gate": "Pasaron el filtro",
+  "Passed the gate": "Aceptaron las normas",
   "Left within a day": "Se fueron en menos de un día",
   "Look": "Aspecto",
   "Cards style": "Estilo de tarjetas",
@@ -115,5 +115,7 @@
   "Shadow color": "Color de la sombra",
   "Vertical": "Vertical",
   "Width": "Ancho",
-  "Zoom": "Zoom"
+  "Zoom": "Zoom",
+  "Joined, 7 days": "Entradas, 7 días",
+  "Rules and roles": "Normas y roles"
 }

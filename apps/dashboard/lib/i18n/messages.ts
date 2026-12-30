@@ -5,6 +5,7 @@ import automod from '@/locales/en/automod.json';
 import backups from '@/locales/en/backups.json';
 import birthdays from '@/locales/en/birthdays.json';
 import cards from '@/locales/en/cards.json';
+import changes from '@/locales/en/changes.json';
 import collection from '@/locales/en/collection.json';
 import commands from '@/locales/en/commands.json';
 import common from '@/locales/en/common.json';
@@ -50,6 +51,7 @@ export const areas = [
   'backups',
   'birthdays',
   'cards',
+  'changes',
   'collection',
   'commands',
   'common',
@@ -96,6 +98,7 @@ export const messages = {
   ...backups,
   ...birthdays,
   ...cards,
+  ...changes,
   ...collection,
   ...commands,
   ...common,

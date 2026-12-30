@@ -103,5 +103,7 @@
   "Vote on fluxerlist to see this.": "Vote on fluxerlist to see this.",
   "Nothing more.": "Nothing more.",
   "{n, plural, one {# source on} other {# sources on}}": "{n, plural, one {# source on} other {# sources on}}",
-  "{n, plural, one {In # wallet} other {Across # wallets}}": "{n, plural, one {In # wallet} other {Across # wallets}}"
+  "{n, plural, one {In # wallet} other {Across # wallets}}": "{n, plural, one {In # wallet} other {Across # wallets}}",
+  "Currency and earning": "Currency and earning",
+  "Nobody has earned anything yet.": "Nobody has earned anything yet."
 }

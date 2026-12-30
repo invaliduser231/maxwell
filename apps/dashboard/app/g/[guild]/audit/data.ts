@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { getT } from '@/lib/i18n/server';
 import { allPages, pageByKey } from '@/lib/pages';
 import { people, personOf } from '@/lib/people';
+import { changeText } from '@/lib/summary';
 import { type DiffLine, diff } from './diff';
 import { type AuditQuery, MAXWELL, PAGE_SIZE } from './format';
 
@@ -57,7 +58,7 @@ export async function toRows(entries: AuditEntry[]): Promise<AuditRow[]> {
       module: entry.module,
       moduleName: nameOf(entry.module),
       action: entry.action,
-      summary: entry.summary,
+      summary: changeText(t, entry.summary),
       createdAt: entry.createdAt.toISOString(),
       undoneAt: entry.undoneAt ? entry.undoneAt.toISOString() : null,
       undoable: canUndo(entry, now),

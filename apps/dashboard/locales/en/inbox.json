@@ -68,5 +68,6 @@
   "Verification #{number}": "Verification #{number}",
   "Verifications": "Verifications",
   "Share with Maxwell Shield": "Share with Maxwell Shield",
-  "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}": "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}"
+  "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}": "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}",
+  "Incoming": "Incoming"
 }

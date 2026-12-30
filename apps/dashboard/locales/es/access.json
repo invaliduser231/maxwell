@@ -23,10 +23,10 @@
   "Searching": "Buscando",
   "Nobody found": "No se encontró a nadie",
   "Nobody else has access yet.": "Nadie más tiene acceso todavía.",
-  "Access per module": "Acceso por módulo",
   "{name} access to {module}": "Acceso de {name} a {module}",
   "That is not a user ID.": "Eso no es un ID de usuario.",
   "Nobody with that ID is in this community.": "No hay nadie con ese ID en esta comunidad.",
   "Bots cannot use the dashboard.": "Los bots no pueden usar el panel.",
-  "Search is not available right now.": "La búsqueda no está disponible ahora mismo."
+  "Search is not available right now.": "La búsqueda no está disponible ahora mismo.",
+  "What {name} may do": "Qué puede hacer {name}"
 }

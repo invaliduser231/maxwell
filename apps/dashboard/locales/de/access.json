@@ -14,7 +14,7 @@
   "Add person": "Person hinzufügen",
   "Who can open the dashboard": "Wer das Dashboard öffnen darf",
   "Owner and admins": "Inhaber und Admins",
-  "{owner} and everyone with Manage Community": "{owner} und alle mit Manage Community",
+  "{owner} and everyone with Manage Community": "{owner} und alle, die die Community verwalten",
   "Full access": "Voller Zugriff",
   "Member": "Mitglied",
   "Find a member": "Mitglied suchen",
@@ -23,10 +23,10 @@
   "Searching": "Sucht",
   "Nobody found": "Niemand gefunden",
   "Nobody else has access yet.": "Sonst hat noch niemand Zugriff.",
-  "Access per module": "Zugriff pro Modul",
   "{name} access to {module}": "Zugriff von {name} auf {module}",
   "That is not a user ID.": "Das ist keine Nutzer-ID.",
   "Nobody with that ID is in this community.": "Niemand mit dieser ID ist in der Community.",
   "Bots cannot use the dashboard.": "Bots können das Dashboard nicht nutzen.",
-  "Search is not available right now.": "Die Suche geht gerade nicht."
+  "Search is not available right now.": "Die Suche geht gerade nicht.",
+  "What {name} may do": "Was {name} darf"
 }

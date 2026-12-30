@@ -55,18 +55,19 @@
   "Write between 20 and 2,000 characters.": "Schreib zwischen 20 und 2.000 Zeichen.",
   "This appeal cannot be sent right now.": "Der Einspruch lässt sich gerade nicht senden.",
   "Ban everyone waiting": "Alle Wartenden bannen",
-  "Gate": "Einlass",
+  "Gate": "Wartebereich",
   "Let everyone in": "Alle hereinlassen",
   "Let {name} in": "{name} hereinlassen",
-  "Members at the gate": "Mitglieder am Einlass",
+  "Members at the gate": "Mitglieder im Wartebereich",
   "Open AutoMod": "AutoMod öffnen",
   "Risk score {score}": "Risikowert {score}",
   "Did not solve the captcha in time.": "Captcha nicht rechtzeitig gelöst.",
   "Failed the captcha.": "Captcha nicht gelöst.",
   "The captcha could not be sent.": "Das Captcha ließ sich nicht zustellen.",
-  "Gate #{number}": "Einlass #{number}",
+  "Gate #{number}": "Wartebereich #{number}",
   "Verification #{number}": "Verifizierung #{number}",
   "Verifications": "Verifizierungen",
   "Share with Maxwell Shield": "Mit Maxwell Shield teilen",
-  "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}": "{n, plural, one {# Mitglied wartet am Einlass} other {# Mitglieder warten am Einlass}}"
+  "{n, plural, one {# member waiting at the gate} other {# members waiting at the gate}}": "{n, plural, one {# Mitglied wartet im Wartebereich} other {# Mitglieder warten im Wartebereich}}",
+  "Incoming": "Eingang"
 }

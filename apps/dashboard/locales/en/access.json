@@ -23,10 +23,10 @@
   "Searching": "Searching",
   "Nobody found": "Nobody found",
   "Nobody else has access yet.": "Nobody else has access yet.",
-  "Access per module": "Access per module",
   "{name} access to {module}": "{name} access to {module}",
   "That is not a user ID.": "That is not a user ID.",
   "Nobody with that ID is in this community.": "Nobody with that ID is in this community.",
   "Bots cannot use the dashboard.": "Bots cannot use the dashboard.",
-  "Search is not available right now.": "Search is not available right now."
+  "Search is not available right now.": "Search is not available right now.",
+  "What {name} may do": "What {name} may do"
 }
