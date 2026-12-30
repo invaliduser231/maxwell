@@ -7,6 +7,7 @@ import {
 } from '@maxwell/core';
 import { createCanvas, type Image, loadImage } from '@napi-rs/canvas';
 import { isPublicHttps } from '../net.js';
+import { ByteCache, imageBytes, MEGABYTE } from './cache.js';
 import { type CardStyle, makeStyle, readableOnDark } from './theme.js';
 
 export const MODULE = 'cards';
@@ -15,6 +16,7 @@ const MAX_SIDE = 1600;
 const MAX_BYTES = 8 * 1024 * 1024;
 
 const TTL = 60_000;
+const CACHE_BYTES = 32 * MEGABYTE;
 
 export type AccentResult =
   | { ok: true; accent: string | null }
@@ -23,8 +25,10 @@ export type AccentResult =
 export type ImageResult = { ok: true } | { ok: false; reason: 'source' | 'format' | 'decode' };
 
 export class CardStyles {
-  readonly #cache = new Map<string, { style: CardStyle; at: number }>();
-  readonly #assets = new Map<string, { image: Image | null; at: number }>();
+  readonly #cache = new ByteCache<CardStyle>(CACHE_BYTES, TTL, ({ backdrop }) =>
+    backdrop.kind === 'image' ? imageBytes(backdrop.image) : 0,
+  );
+  readonly #assets = new ByteCache<Image | null>(CACHE_BYTES, TTL, imageBytes);
 
   constructor(
     private readonly sql: Sql,
@@ -38,7 +42,7 @@ export class CardStyles {
   async forGuild(guildId: string | null): Promise<CardStyle> {
     if (!guildId) return makeStyle(null);
     const cached = this.#cache.get(guildId);
-    if (cached && Date.now() - cached.at < TTL) return cached.style;
+    if (cached) return cached;
 
     const config = await this.config(guildId);
     let style = makeStyle(config.accent);
@@ -47,7 +51,7 @@ export class CardStyles {
       const image = await this.#image(guildId);
       if (image) style = makeStyle(config.accent, { kind: 'image', image, dim: config.dim });
     }
-    this.#cache.set(guildId, { style, at: Date.now() });
+    this.#cache.set(guildId, style);
     return style;
   }
 
@@ -110,21 +114,18 @@ export class CardStyles {
   async asset(guildId: string, key: string): Promise<Image | null> {
     const id = `${guildId}:${key}`;
     const cached = this.#assets.get(id);
-    if (cached && Date.now() - cached.at < TTL) return cached.image;
+    if (cached !== undefined) return cached;
     const [row] = await this.sql<{ data: Buffer }[]>`
       select data from guild_assets where guild_id = ${guildId} and key = ${key}
     `;
     const image = row ? await loadImage(row.data).catch(() => null) : null;
-    if (this.#assets.size > 500) this.#assets.delete(this.#assets.keys().next().value as string);
-    this.#assets.set(id, { image, at: Date.now() });
+    this.#assets.set(id, image);
     return image;
   }
 
   invalidate(guildId: string): void {
     this.#cache.delete(guildId);
-    for (const key of this.#assets.keys()) {
-      if (key.startsWith(`${guildId}:`)) this.#assets.delete(key);
-    }
+    this.#assets.deletePrefix(`${guildId}:`);
   }
 
   async #update(guildId: string, patch: Partial<CardsConfig>, actor: Actor): Promise<void> {
