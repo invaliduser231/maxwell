@@ -20,6 +20,8 @@ docker compose up -d --build
 
 The dashboard listens on `127.0.0.1:3000`. Put a reverse proxy with TLS in front of it and point `DASHBOARD_URL` at the public address.
 
+Accounts in `OWNER_IDS` can open the admin panel at `/admin`.
+
 Backups run every day at `BACKUP_TIME` (UTC) into `./backups` and are kept for `BACKUP_KEEP_DAYS` days. If a public GPG key (`*.asc`) is in `./backup-key`, backups are encrypted with it. To restore:
 
 ```sh

@@ -1,11 +1,11 @@
 export const privacy = `
 # Privacy Policy
 
-Last updated: 2026-12-17
+Last updated: 2026-12-30
 
 ## 1. Summary
 
-- Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.com) with a web dashboard. There are no ads and no analytics or tracking tools. Fonts are served by the dashboard itself.
+- Maxwell is a free bot for the chat platform [Fluxer](https://fluxer.com) with a web dashboard. There are no ads and no tracking tools from other companies. We count how Maxwell itself is used, without storing who used it (section 8). Fonts are served by the dashboard itself.
 - Maxwell only processes data in communities where it was invited. The admins of a community decide which modules are on and how they are set up.
 - **Maxwell runs on servers in the United States.** The hosting provider is FluxerHost (Northwest Intelligence Solutions LLC) (USA). Section 12 explains how we safeguard the transfer.
 - Members can export what Maxwell stores about them in a community with **m!mydata** and delete most of it with **m!forgetme** (section 9).
@@ -117,12 +117,20 @@ Maxwell fetches data from other services when admins set it up:
 - **fluxerlist.com:** vote checks (section 4).
 - **FishFish (api.fishfish.gg):** every six hours Maxwell downloads a list of known phishing domains for the AutoMod phishing rule. No user data is sent.
 
-## 8. Logs
+## 8. Logs and operating statistics
 
-The bot writes technical logs with community, channel, role and ticket IDs and error messages, in rare cases a user ID. It writes no message content and no IP addresses. The dashboard writes no logs of its own.
-
+The bot writes technical logs with community, channel, role and ticket IDs and error messages, in rare cases a user ID. It writes no message content and no IP addresses.
 - **Purpose:** troubleshooting. **Legal basis:** Art. 6(1)(f) GDPR.
 - **Retention:** the logs are kept by our hosting provider's server cluster. They are rotated by size and deleted when the component that wrote them is replaced, for example on an update.
+
+To see how Maxwell grows, what is used and what breaks, the bot and the dashboard also keep statistics in our database. Only we can see them. They contain no message content, no IP addresses and no user IDs:
+
+- **Usage:** how often each command is used per hour, how long it takes and how often it fails; per community and day the number of members, messages and commands, and which commands were used; the name and icon of the community. How often built-in commands were not run and why.
+- **Errors:** the error message with the place in the code where it happened, the time, the community and the error code shown in the chat. IDs in error messages are removed.
+- **System:** memory, processor load, response times and restarts.
+
+- **Purpose:** operating and improving Maxwell. **Legal basis:** Art. 6(1)(f) GDPR. Our legitimate interest is a stable service and knowing which features are needed.
+- **Retention:** usage 365 days, commands per community 90 days, single errors 30 days, error groups 90 days after they last happened, system data 90 days, restarts 365 days. The daily number of communities and members in total is kept permanently. When Maxwell is removed from a community, its statistics are deleted with its other data (section 9).
 
 ## 9. Export and deletion
 
