@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { ChannelType, useGuild } from './guild';
 import { useT } from './i18n';
 import { Listbox, type ListOption } from './listbox';
@@ -19,20 +19,18 @@ export function Switch({
   checked,
   onChange,
   label,
-  order = false,
   disabled,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   label: string;
-  order?: boolean;
   disabled?: boolean;
 }) {
   const readOnly = useReadOnly();
   return (
     <button
       type="button"
-      className={order ? 'mx-switch mx-order' : 'mx-switch'}
+      className="mx-switch"
       role="switch"
       aria-checked={checked}
       aria-label={label}
@@ -47,13 +45,11 @@ export function ToggleRow({
   sub,
   checked,
   onChange,
-  order,
 }: {
   title: string;
   sub?: ReactNode;
   checked: boolean;
   onChange: (next: boolean) => void;
-  order?: boolean;
 }) {
   return (
     <div className="mx-toggle-row">
@@ -61,7 +57,7 @@ export function ToggleRow({
         <span className="mx-row-title">{title}</span>
         {sub ? <span className="mx-sub">{sub}</span> : null}
       </div>
-      <Switch checked={checked} onChange={onChange} label={title} order={order} />
+      <Switch checked={checked} onChange={onChange} label={title} />
     </div>
   );
 }
@@ -75,7 +71,7 @@ export function Seg<T extends string>({
   disabled,
 }: {
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   onChange: (next: T) => void;
   label: string;
   view?: boolean;
@@ -89,7 +85,7 @@ export function Seg<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
-          disabled={disabled || (readOnly && !view)}
+          disabled={disabled || option.disabled || (readOnly && !view)}
           onClick={() => onChange(option.value)}
         >
           {option.label}
@@ -237,12 +233,82 @@ export function TextArea({
   );
 }
 
+function parseNumber(text: string, decimal: boolean): number | null {
+  if (text.trim() === '') return null;
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) return null;
+  return decimal ? parsed : Math.trunc(parsed);
+}
+
+function clamp(value: number, min?: number, max?: number): number {
+  return Math.min(max ?? value, Math.max(min ?? value, value));
+}
+
+function NumberField({
+  value,
+  onChange,
+  min,
+  max,
+  decimal,
+  label,
+  placeholder,
+  optional,
+}: {
+  value: number | null;
+  onChange: (next: number | null) => void;
+  min?: number;
+  max?: number;
+  decimal: boolean;
+  label?: string;
+  placeholder?: string;
+  optional: boolean;
+}) {
+  const readOnly = useReadOnly();
+  const shown = value === null || !Number.isFinite(value) ? '' : String(value);
+  const [draft, setDraft] = useState(shown);
+  const [synced, setSynced] = useState(shown);
+  if (synced !== shown) {
+    setSynced(shown);
+    if (parseNumber(draft, decimal) !== value) setDraft(shown);
+  }
+  return (
+    <input
+      className="mx-input"
+      type="number"
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      value={draft}
+      min={min}
+      max={max}
+      step={decimal ? 'any' : 1}
+      aria-label={label}
+      placeholder={placeholder}
+      readOnly={readOnly}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const next = parseNumber(event.target.value, decimal);
+        if (next === null ? optional : next === clamp(next, min, max)) onChange(next);
+      }}
+      onBlur={() => {
+        if (readOnly) return;
+        const next = parseNumber(draft, decimal);
+        if (next === null) {
+          setDraft(optional ? '' : shown);
+          return;
+        }
+        const fitted = clamp(next, min, max);
+        setDraft(String(fitted));
+        if (fitted !== value) onChange(fitted);
+      }}
+    />
+  );
+}
+
 export function NumberInput({
   value,
   onChange,
   min,
   max,
-  step = 1,
+  decimal = false,
   label,
   suffix,
 }: {
@@ -250,37 +316,20 @@ export function NumberInput({
   onChange: (next: number) => void;
   min?: number;
   max?: number;
-  step?: number;
+  decimal?: boolean;
   label?: string;
   suffix?: string;
 }) {
-  const readOnly = useReadOnly();
-  const shown = Number.isFinite(value) ? String(value) : '';
-  const [draft, setDraft] = useState(shown);
-  const [synced, setSynced] = useState(shown);
-  if (synced !== shown) {
-    setSynced(shown);
-    if (Number(draft) !== value || draft === '') setDraft(shown);
-  }
   const input = (
-    <input
-      className="mx-input"
-      type="number"
-      inputMode="numeric"
-      value={draft}
+    <NumberField
+      value={value}
       min={min}
       max={max}
-      step={step}
-      aria-label={label}
-      readOnly={readOnly}
-      onChange={(event) => {
-        setDraft(event.target.value);
-        const next = Number(event.target.value);
-        if (event.target.value === '' || Number.isNaN(next)) return;
-        onChange(next);
-      }}
-      onBlur={() => {
-        if (draft === '' || Number.isNaN(Number(draft))) setDraft(shown);
+      decimal={decimal}
+      label={label}
+      optional={false}
+      onChange={(next) => {
+        if (next !== null) onChange(next);
       }}
     />
   );
@@ -300,7 +349,7 @@ export function OptionalNumber({
   placeholder,
   min,
   max,
-  integer,
+  integer = false,
 }: {
   value: number | null;
   onChange: (next: number | null) => void;
@@ -310,37 +359,16 @@ export function OptionalNumber({
   max?: number;
   integer?: boolean;
 }) {
-  const readOnly = useReadOnly();
-  const floor = min ?? (integer ? 0 : undefined);
-  const [text, setText] = useState(value === null ? '' : String(value));
-  useEffect(() => {
-    setText((current) => {
-      const parsed = current.trim() === '' ? null : Number(current);
-      return parsed === value ? current : value === null ? '' : String(value);
-    });
-  }, [value]);
   return (
-    <input
-      className="mx-input"
-      type="number"
-      inputMode="numeric"
-      aria-label={label}
-      value={text}
-      min={floor}
+    <NumberField
+      value={value}
+      min={min ?? (integer ? 0 : undefined)}
       max={max}
+      decimal={!integer}
+      label={label}
       placeholder={placeholder}
-      readOnly={readOnly}
-      onChange={(event) => {
-        const next = event.target.value;
-        setText(next);
-        if (next.trim() === '') {
-          onChange(null);
-          return;
-        }
-        const parsed = integer ? Math.trunc(Number(next)) : Number(next);
-        if (!Number.isFinite(parsed)) return;
-        onChange(floor === undefined ? parsed : Math.max(floor, parsed));
-      }}
+      optional
+      onChange={onChange}
     />
   );
 }

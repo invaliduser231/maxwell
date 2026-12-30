@@ -5,9 +5,11 @@ import { useState, useTransition } from 'react';
 import {
   ChannelMulti,
   ChannelSelect,
+  NumberInput,
   OptionalNumber,
   Select,
   Switch,
+  Tabs,
   TextInput,
 } from '@/components/controls';
 import { useChannelName, useGuild } from '@/components/guild';
@@ -15,9 +17,10 @@ import { useT } from '@/components/i18n';
 import { Listbox } from '@/components/listbox';
 import { MessagePreview } from '@/components/message-preview';
 import { useDraft, useReadOnly } from '@/components/module-shell';
+import { Split } from '@/components/split';
 import { outcome, type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Avatar, Column, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
+import { Avatar, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
 import { Section, Tile, Tiles } from '../economy/bits';
@@ -621,15 +624,12 @@ function WordchainEditor({ state }: { state: ChannelView | null }) {
           />
         </Field>
         <Field label={t('Minimum length')}>
-          <OptionalNumber
-            integer
+          <NumberInput
             label={t('Minimum length')}
             value={words.minLength}
-            placeholder="3"
             min={1}
-            onChange={(next) =>
-              set({ wordchain: { ...words, minLength: Math.min(20, next ?? 1) } })
-            }
+            max={20}
+            onChange={(next) => set({ wordchain: { ...words, minLength: next } })}
           />
         </Field>
         <Field label={t('Words can repeat')}>
@@ -681,38 +681,30 @@ function HiloEditor({ prefix }: { prefix: string }) {
     <PanelBody>
       <Fields>
         <Field label={t('Highest number')}>
-          <OptionalNumber
-            integer
+          <NumberInput
             label={t('Highest number')}
             value={hilo.max}
-            placeholder="100"
             min={10}
-            onChange={(next) =>
-              set({ higherLower: { ...hilo, max: Math.min(1_000, Math.max(10, next ?? 100)) } })
-            }
+            max={1_000}
+            onChange={(next) => set({ higherLower: { ...hilo, max: next } })}
           />
         </Field>
         <Field label={t('House edge (%)')}>
-          <OptionalNumber
-            integer
+          <NumberInput
             label={t('House edge (%)')}
             value={Math.round(hilo.edge * 100)}
-            placeholder="0"
-            onChange={(next) =>
-              set({ higherLower: { ...hilo, edge: Math.min(50, next ?? 0) / 100 } })
-            }
+            min={0}
+            max={50}
+            onChange={(next) => set({ higherLower: { ...hilo, edge: next / 100 } })}
           />
         </Field>
         <Field label={t('Highest multiplier')}>
-          <OptionalNumber
-            integer
+          <NumberInput
             label={t('Highest multiplier')}
             value={hilo.maxMultiplier}
-            placeholder="10"
             min={1}
-            onChange={(next) =>
-              set({ higherLower: { ...hilo, maxMultiplier: Math.min(100, next ?? 1) } })
-            }
+            max={100}
+            onChange={(next) => set({ higherLower: { ...hilo, maxMultiplier: next } })}
           />
         </Field>
         <Field label={t('Time to answer')}>
@@ -857,7 +849,7 @@ function BoardPanel({ board }: { board: Record<string, BoardRow[]> }) {
 
   if (!played) {
     return (
-      <Panel title={t('Top players')} span={4} id="board">
+      <Panel title={t('Top players')} span={8} id="board">
         <Empty mood="sleeping">{t('Nobody has played yet.')}</Empty>
       </Panel>
     );
@@ -866,7 +858,7 @@ function BoardPanel({ board }: { board: Record<string, BoardRow[]> }) {
   return (
     <Panel
       title={t('Top players')}
-      span={4}
+      span={8}
       id="board"
       actions={
         <div style={{ width: 170 }}>
@@ -908,7 +900,7 @@ function MoneyPanel({
   return (
     <Panel
       title={t('{currency} in games', { currency: economy.name })}
-      span={4}
+      span={8}
       id="money"
       actions={
         <>
@@ -922,23 +914,21 @@ function MoneyPanel({
       <PanelBody>
         <Fields>
           <Field label={t('Lowest stake ({symbol})', { symbol })}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Lowest stake')}
               value={stakes.min}
-              placeholder="10"
               min={1}
-              onChange={(next) => set({ stakes: { ...stakes, min: next ?? 1 } })}
+              max={1_000_000_000}
+              onChange={(next) => set({ stakes: { ...stakes, min: next } })}
             />
           </Field>
           <Field label={t('Highest stake ({symbol})', { symbol })}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Highest stake')}
               value={stakes.max}
-              placeholder="5000"
               min={1}
-              onChange={(next) => set({ stakes: { ...stakes, max: next ?? 1 } })}
+              max={1_000_000_000}
+              onChange={(next) => set({ stakes: { ...stakes, max: next } })}
             />
           </Field>
           <div className="mx-field">
@@ -960,6 +950,8 @@ function MoneyPanel({
   );
 }
 
+type Tab = 'games' | 'stakes' | 'board';
+
 export function GamesForm({
   prefix,
   board,
@@ -977,6 +969,8 @@ export function GamesForm({
   const { value, set } = useDraft<GamesConfig>();
   const channelName = useChannelName();
   const [selected, setSelected] = useState<ListKey>('trivia');
+  const [opened, setOpened] = useState(false);
+  const [tab, setTab] = useState<Tab>('games');
   const current = list.find((game) => game.key === selected) ?? list[0];
   const enabled = (key: ConfigKey) => value[key].enabled;
   const commandWhere =
@@ -1012,86 +1006,108 @@ export function GamesForm({
   const active = list.filter((game) => enabled(game.config)).length;
 
   return (
-    <Grid>
-      <Column span={4}>
-        <Panel
-          title={t('Games')}
-          span={4}
-          id="games"
-          actions={<span className="mx-sub">{t('{count} on', { count: active })}</span>}
-        >
-          {list.map((game) => (
-            <div key={game.key} className="mx-row">
-              <button
-                type="button"
-                className="mx-pick mx-row-main"
-                aria-pressed={game.key === selected}
-                onClick={() => setSelected(game.key)}
-              >
-                <span className="mx-row-title">{t(game.name)}</span>
-                <span className="mx-sub mx-ellipsis">{where(game.key)}</span>
-              </button>
-              <Switch
-                label={
-                  enabled(game.config)
-                    ? t('{name} on', { name: t(game.name) })
-                    : t('{name} off', { name: t(game.name) })
-                }
-                checked={enabled(game.config)}
-                onChange={(on) =>
-                  set({
-                    [game.config]: { ...value[game.config], enabled: on },
-                  } as Partial<GamesConfig>)
-                }
-              />
+    <>
+      <Tabs
+        label={t('Games')}
+        value={tab}
+        options={[
+          { value: 'games', label: t('Games') },
+          { value: 'stakes', label: t('Stakes') },
+          { value: 'board', label: t('Top players') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'games' ? (
+        <Split open={opened} onBack={() => setOpened(false)}>
+          <Panel
+            title={t('Games')}
+            span={4}
+            id="games"
+            actions={<span className="mx-sub">{t('{count} on', { count: active })}</span>}
+          >
+            {list.map((game) => (
+              <div key={game.key} className="mx-row">
+                <button
+                  type="button"
+                  className="mx-pick mx-row-main"
+                  aria-pressed={game.key === selected}
+                  onClick={() => {
+                    setSelected(game.key);
+                    setOpened(true);
+                  }}
+                >
+                  <span className="mx-row-title">{t(game.name)}</span>
+                  <span className="mx-sub mx-ellipsis">{where(game.key)}</span>
+                </button>
+                <Switch
+                  label={
+                    enabled(game.config)
+                      ? t('{name} on', { name: t(game.name) })
+                      : t('{name} off', { name: t(game.name) })
+                  }
+                  checked={enabled(game.config)}
+                  onChange={(on) =>
+                    set({
+                      [game.config]: { ...value[game.config], enabled: on },
+                    } as Partial<GamesConfig>)
+                  }
+                />
+              </div>
+            ))}
+            <div className="mx-panel-body" style={{ borderTop: '1px solid var(--mx-line)' }}>
+              <div className="mx-field">
+                <span
+                  className="mx-label"
+                  style={{ display: 'flex', justifyContent: 'space-between' }}
+                >
+                  <span>{t('Command channels')}</span>
+                  {value.channelIds.length === 0 ? (
+                    <span className="mx-muted">{t('Every channel')}</span>
+                  ) : null}
+                </span>
+                <ChannelMulti
+                  value={value.channelIds}
+                  onChange={(channelIds) => set({ channelIds })}
+                />
+              </div>
             </div>
-          ))}
-          <div className="mx-panel-body" style={{ borderTop: '1px solid var(--mx-line)' }}>
-            <div className="mx-field">
-              <span
-                className="mx-label"
-                style={{ display: 'flex', justifyContent: 'space-between' }}
-              >
-                <span>{t('Command channels')}</span>
-                {value.channelIds.length === 0 ? (
-                  <span className="mx-muted">{t('Every channel')}</span>
-                ) : null}
+          </Panel>
+          <Panel
+            title={current ? t(current.name) : t('Trivia')}
+            span={8}
+            id="editor"
+            actions={
+              <span className="mx-sub">
+                {current && enabled(current.config) ? where(current.key) : t('Off')}
               </span>
-              <ChannelMulti
-                value={value.channelIds}
-                onChange={(channelIds) => set({ channelIds })}
+            }
+          >
+            {selected === 'trivia' ? <TriviaEditor economy={economy} /> : null}
+            {selected === 'counting' ? (
+              <CountingEditor
+                state={stateFor('counting')}
+                top={board.counting?.[0] ?? null}
+                economy={economy}
               />
-            </div>
-          </div>
-        </Panel>
-        <BoardPanel board={board} />
-        <MoneyPanel economy={economy} money={money} />
-      </Column>
-
-      <Panel
-        title={current ? t(current.name) : t('Trivia')}
-        span={8}
-        id="editor"
-        actions={
-          <span className="mx-sub">
-            {current && enabled(current.config) ? where(current.key) : t('Off')}
-          </span>
-        }
-      >
-        {selected === 'trivia' ? <TriviaEditor economy={economy} /> : null}
-        {selected === 'counting' ? (
-          <CountingEditor
-            state={stateFor('counting')}
-            top={board.counting?.[0] ?? null}
-            economy={economy}
-          />
-        ) : null}
-        {selected === 'wordchain' ? <WordchainEditor state={stateFor('wordchain')} /> : null}
-        {selected === 'higherlower' ? <HiloEditor prefix={prefix} /> : null}
-        {selected === 'coinflip' ? <CoinflipEditor prefix={prefix} /> : null}
-        {selected === 'blackjack' ? <BlackjackEditor prefix={prefix} /> : null}
-        {selected === 'ship' ? <ShipEditor prefix={prefix} /> : null}
-      </Panel>
-    </Grid>
+            ) : null}
+            {selected === 'wordchain' ? <WordchainEditor state={stateFor('wordchain')} /> : null}
+            {selected === 'higherlower' ? <HiloEditor prefix={prefix} /> : null}
+            {selected === 'coinflip' ? <CoinflipEditor prefix={prefix} /> : null}
+            {selected === 'blackjack' ? <BlackjackEditor prefix={prefix} /> : null}
+            {selected === 'ship' ? <ShipEditor prefix={prefix} /> : null}
+          </Panel>
+        </Split>
+      ) : null}
+      {tab === 'stakes' ? (
+        <Grid>
+          <MoneyPanel economy={economy} money={money} />
+        </Grid>
+      ) : null}
+      {tab === 'board' ? (
+        <Grid>
+          <BoardPanel board={board} />
+        </Grid>
+      ) : null}
+    </>
   );
 }

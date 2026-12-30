@@ -37,29 +37,6 @@ export function Small({
   );
 }
 
-export function StatStrip({
-  stats,
-  quiet = false,
-}: {
-  stats: { label: string; value: string; note?: string }[];
-  quiet?: boolean;
-}) {
-  return (
-    <div
-      className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}
-    >
-      {stats.map((stat) => (
-        <div key={stat.label} className="mx-stat">
-          <span className="mx-stat-label">{stat.label}</span>
-          <span className="mx-stat-value">{stat.value}</span>
-          {stat.note && !quiet ? <span className="mx-sub">{stat.note}</span> : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Tiles({ children }: { children: ReactNode }) {
   return (
     <div

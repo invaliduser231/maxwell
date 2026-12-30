@@ -5,13 +5,16 @@ import type { EconomyOverview, SupplyDay } from '@maxwell/core/stores/economy';
 import { useState, useTransition } from 'react';
 import {
   ChannelMulti,
+  NumberInput,
   OptionalNumber,
   RoleSelect,
   Select,
   Switch,
+  Tabs,
   TextInput,
   ToggleRow,
 } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { EmbedPreview, MessagePreview } from '@/components/message-preview';
@@ -23,7 +26,7 @@ import { runAction } from '@/lib/actions';
 import type { Key } from '@/lib/i18n';
 import { shortDate } from '@/lib/time';
 import { moreTransactions, uploadBackground } from './actions';
-import { Invite, Section, Small, StatStrip, Tile, Tiles } from './bits';
+import { Invite, Section, Small, Tile, Tiles } from './bits';
 import type { LedgerRow } from './ledger';
 
 interface Holder {
@@ -80,12 +83,12 @@ function CurrencyPanel({ span }: { span: 7 | 12 }) {
             />
           </Field>
           <Field label={t('Starting balance')}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Starting balance')}
               value={value.startingBalance}
-              placeholder="0"
-              onChange={(next) => set({ startingBalance: next ?? 0 })}
+              min={0}
+              max={1_000_000}
+              onChange={(next) => set({ startingBalance: next })}
             />
           </Field>
           <Field label={t('Daily cap per member')}>
@@ -98,12 +101,12 @@ function CurrencyPanel({ span }: { span: 7 | 12 }) {
             />
           </Field>
           <Field label={t('Transfer tax (%)')}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Transfer tax (%)')}
               value={value.transferTax}
-              placeholder="0"
-              onChange={(next) => set({ transferTax: Math.min(50, next ?? 0) })}
+              min={0}
+              max={50}
+              onChange={(next) => set({ transferTax: next })}
             />
           </Field>
         </Fields>
@@ -187,35 +190,30 @@ function CurrencyPanel({ span }: { span: 7 | 12 }) {
         <PanelBody>
           <Fields>
             <Field label={t('Message cooldown (seconds)')}>
-              <OptionalNumber
-                integer
+              <NumberInput
                 label={t('Message cooldown (seconds)')}
                 value={message.cooldownSeconds}
-                placeholder="0"
-                onChange={(next) =>
-                  set({ message: { ...message, cooldownSeconds: Math.min(86_400, next ?? 0) } })
-                }
+                min={0}
+                max={86_400}
+                onChange={(next) => set({ message: { ...message, cooldownSeconds: next } })}
               />
             </Field>
             <Field label={t('Streak bonus per day')}>
-              <OptionalNumber
-                integer
+              <NumberInput
                 label={t('Streak bonus per day')}
                 value={daily.streakBonus}
-                placeholder="0"
-                onChange={(next) => set({ daily: { ...daily, streakBonus: next ?? 0 } })}
+                min={0}
+                max={1_000_000}
+                onChange={(next) => set({ daily: { ...daily, streakBonus: next } })}
               />
             </Field>
             <Field label={t('Longest streak (days)')}>
-              <OptionalNumber
-                integer
+              <NumberInput
                 label={t('Longest streak (days)')}
                 value={daily.streakCap}
-                placeholder="7"
                 min={1}
-                onChange={(next) =>
-                  set({ daily: { ...daily, streakCap: Math.min(365, next ?? 1) } })
-                }
+                max={365}
+                onChange={(next) => set({ daily: { ...daily, streakCap: next } })}
               />
             </Field>
           </Fields>
@@ -493,12 +491,10 @@ function ShopPanels({
   sold,
   packs,
   prefix,
-  emptySpan,
 }: {
   sold: Record<string, number>;
   packs: { id: string; name: string }[];
   prefix: string;
-  emptySpan: 5 | 7;
 }) {
   const { guildId } = useGuild();
   const t = useT();
@@ -543,7 +539,7 @@ function ShopPanels({
 
   if (!item) {
     return (
-      <Panel title={t('Shop')} span={emptySpan} id="shop">
+      <Panel title={t('Shop')} span={12} id="shop">
         <Invite
           mood="sleeping"
           action={
@@ -655,12 +651,12 @@ function ShopPanels({
               />
             </Field>
             <Field label={t('Price ({symbol})', { symbol })}>
-              <OptionalNumber
-                integer
+              <NumberInput
                 label={t('Price')}
                 value={item.price}
-                placeholder="0"
-                onChange={(price) => patch({ ...item, price: price ?? 0 })}
+                min={0}
+                max={1_000_000_000}
+                onChange={(price) => patch({ ...item, price })}
               />
             </Field>
             <Field label={t('Stock')}>
@@ -755,7 +751,7 @@ function LedgerPanel({
   span,
 }: {
   initial: { rows: LedgerRow[]; next: string | null };
-  span: 5 | 12;
+  span: 5 | 7 | 12;
 }) {
   const { guildId } = useGuild();
   const t = useT();
@@ -818,6 +814,14 @@ function LedgerPanel({
   );
 }
 
+type Tab = 'overview' | 'earning' | 'shop';
+
+const tabs: { value: Tab; label: Key }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'earning', label: 'Currency and earning' },
+  { value: 'shop', label: 'Shop' },
+];
+
 export function EconomyForm({
   prefix,
   overview,
@@ -857,66 +861,69 @@ export function EconomyForm({
     history.every((day) => day.supply === 0) &&
     richest.length === 0 &&
     ledger.rows.length === 0;
-  const stocked = value.shop.length > 0;
+  const [tab, setTab] = useState<Tab>(idle ? 'earning' : 'overview');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <StatStrip
-        quiet={quiet}
-        stats={[
-          {
-            label: t('In circulation'),
-            value: `${t.count(overview.supply)} ${symbol}`,
-            note: t('{n, plural, one {In # wallet} other {Across # wallets}}', {
-              n: overview.wallets,
-            }),
-          },
-          {
-            label: t('Earned today'),
-            value: `${t.count(overview.earnedToday)} ${symbol}`,
-            note:
-              value.dailyCap === null
-                ? t('No daily cap')
-                : t('{count} hit the {cap} {symbol} cap', {
-                    count: overview.atCap,
-                    cap: value.dailyCap,
-                    symbol,
-                  }),
-          },
-          {
-            label: t('Spent this week'),
-            value: `${t.count(overview.spentWeek)} ${symbol}`,
-            note: top ? t('Mostly {item}', { item: top }) : t('Shop and card packs'),
-          },
-          {
-            label: t('Transfer tax'),
-            value: `${value.transferTax}%`,
-            note: t('{amount} {symbol} taxed this month', {
-              amount: overview.taxedMonth,
-              symbol,
-            }),
-          },
-        ]}
+    <>
+      <Tabs
+        label={t('Economy')}
+        value={tab}
+        options={tabs.map((entry) => ({ ...entry, label: t(entry.label) }))}
+        onChange={setTab}
       />
-      <Grid>
-        <Column span={idle && stocked ? 12 : 7}>
-          <CurrencyPanel span={idle && stocked ? 12 : 7} />
-          {idle || stocked ? null : (
-            <ShopPanels sold={sold} packs={packs} prefix={prefix} emptySpan={7} />
-          )}
-        </Column>
-        {idle ? (
-          stocked ? null : (
-            <ShopPanels sold={sold} packs={packs} prefix={prefix} emptySpan={5} />
-          )
-        ) : (
-          <Column span={5}>
-            <SupplyPanel
-              history={history}
-              overview={overview}
-              symbol={symbol}
-              name={value.currency.name}
-            />
+      {tab === 'overview' && idle ? (
+        <Panel id="economy-idle">
+          <Empty mood="sleeping">{t('Nobody has earned anything yet.')}</Empty>
+        </Panel>
+      ) : null}
+      {tab === 'overview' && !idle ? (
+        <>
+          <Figures
+            items={[
+              {
+                label: t('In circulation'),
+                value: `${t.count(overview.supply)} ${symbol}`,
+                note: t('{n, plural, one {In # wallet} other {Across # wallets}}', {
+                  n: overview.wallets,
+                }),
+              },
+              {
+                label: t('Earned today'),
+                value: `${t.count(overview.earnedToday)} ${symbol}`,
+                note:
+                  value.dailyCap === null
+                    ? t('No daily cap')
+                    : t('{count} hit the {cap} {symbol} cap', {
+                        count: overview.atCap,
+                        cap: value.dailyCap,
+                        symbol,
+                      }),
+              },
+              {
+                label: t('Spent this week'),
+                value: `${t.count(overview.spentWeek)} ${symbol}`,
+                note: top ? t('Mostly {item}', { item: top }) : t('Shop and card packs'),
+              },
+              {
+                label: t('Transfer tax'),
+                value: `${value.transferTax}%`,
+                note: t('{amount} {symbol} taxed this month', {
+                  amount: overview.taxedMonth,
+                  symbol,
+                }),
+              },
+            ]}
+          />
+          <Grid>
+            <Column span={7}>
+              <SupplyPanel
+                history={history}
+                overview={overview}
+                symbol={symbol}
+                name={value.currency.name}
+              />
+              <LedgerPanel initial={ledger} span={7} />
+            </Column>
             {richest.length === 0 ? null : (
               <Panel
                 title={t('Richest members')}
@@ -942,21 +949,31 @@ export function EconomyForm({
                 ))}
               </Panel>
             )}
-            <LedgerPanel initial={ledger} span={5} />
+          </Grid>
+        </>
+      ) : null}
+      {tab === 'earning' ? (
+        <Grid>
+          <Column span={8}>
+            <CurrencyPanel span={12} />
+            {idle ? null : (
+              <Panel title={t('Reset')} span={12} id="reset">
+                <DangerRow
+                  label={t('Reset all balances')}
+                  sub={t('Every wallet goes to 0. You can undo it from the audit log for 7 days.')}
+                  done={t('Done. Maxwell is on it.')}
+                  run={() => runAction(guildId, 'economy', 'reset')}
+                />
+              </Panel>
+            )}
           </Column>
-        )}
-        {stocked ? <ShopPanels sold={sold} packs={packs} prefix={prefix} emptySpan={7} /> : null}
-        {idle ? null : (
-          <Panel title={t('Reset')} span={12} id="reset">
-            <DangerRow
-              label={t('Reset all balances')}
-              sub={t('Every wallet goes to 0. You can undo it from the audit log for 7 days.')}
-              done={t('Done. Maxwell is on it.')}
-              run={() => runAction(guildId, 'economy', 'reset')}
-            />
-          </Panel>
-        )}
-      </Grid>
-    </div>
+        </Grid>
+      ) : null}
+      {tab === 'shop' ? (
+        <Grid>
+          <ShopPanels sold={sold} packs={packs} prefix={prefix} />
+        </Grid>
+      ) : null}
+    </>
   );
 }

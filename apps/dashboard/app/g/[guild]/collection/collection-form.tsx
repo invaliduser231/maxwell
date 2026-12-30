@@ -19,7 +19,7 @@ import {
 import {
   AddPicker,
   ChannelMulti,
-  OptionalNumber,
+  NumberInput,
   RoleSelect,
   rangeFill,
   Select,
@@ -28,6 +28,7 @@ import {
   TextInput,
   ToggleRow,
 } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { MessagePreview } from '@/components/message-preview';
@@ -37,7 +38,7 @@ import { TwoStep } from '@/components/two-step';
 import { CloseIcon, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import type { Key, Translator } from '@/lib/i18n';
 import { dataUrl, shrinkImage } from '@/lib/image';
-import { Invite, Small, StatStrip } from '../economy/bits';
+import { Invite, Small } from '../economy/bits';
 import { addCard, editCard, removeCard, reorderCards, setCardActive } from './actions';
 import type { CardView } from './cards';
 
@@ -1452,39 +1453,30 @@ function DropsPanel({ prefix }: { prefix: string }) {
         </div>
         <Fields>
           <Field label={t('Drop after (messages)')}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Drop after (messages)')}
               value={drops.everyMessages}
-              placeholder="50"
               min={5}
-              onChange={(next) =>
-                set({ drops: { ...drops, everyMessages: Math.min(10_000, next ?? 50) } })
-              }
+              max={10_000}
+              onChange={(next) => set({ drops: { ...drops, everyMessages: next } })}
             />
           </Field>
           <Field label={t('At most every (minutes)')}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('At most every (minutes)')}
               value={drops.minMinutes}
-              placeholder="15"
               min={1}
-              onChange={(next) =>
-                set({ drops: { ...drops, minMinutes: Math.min(1_440, next ?? 15) } })
-              }
+              max={1_440}
+              onChange={(next) => set({ drops: { ...drops, minMinutes: next } })}
             />
           </Field>
           <Field label={t('Claim window (minutes)')}>
-            <OptionalNumber
-              integer
+            <NumberInput
               label={t('Claim window (minutes)')}
               value={drops.claimMinutes}
-              placeholder="10"
               min={1}
-              onChange={(next) =>
-                set({ drops: { ...drops, claimMinutes: Math.min(120, next ?? 10) } })
-              }
+              max={120}
+              onChange={(next) => set({ drops: { ...drops, claimMinutes: next } })}
             />
           </Field>
         </Fields>
@@ -1795,12 +1787,12 @@ function SetsPanel({
               />
             </Field>
             <Field label={t('Reward ({symbol})', { symbol: currency.symbol })}>
-              <OptionalNumber
-                integer
+              <NumberInput
                 label={t('Reward amount')}
                 value={current.rewardAmount}
-                placeholder="0"
-                onChange={(next) => patch(current.id, { rewardAmount: next ?? 0 })}
+                min={0}
+                max={1_000_000_000}
+                onChange={(next) => patch(current.id, { rewardAmount: next })}
               />
             </Field>
             <Field label={t('Reward role')}>
@@ -1950,7 +1942,7 @@ export function CollectionForm({
   const setsDone = Object.values(overview.sets).reduce((sum, n) => sum + n, 0);
   const topSet = Object.entries(overview.sets).sort((a, b) => b[1] - a[1])[0];
   const topSetName = topSet ? value.sets.find((entry) => entry.id === topSet[0])?.name : null;
-  const quiet =
+  const _quiet =
     overview.claimed === 0 &&
     overview.collectors === 0 &&
     overview.tradesWeek === 0 &&
@@ -1959,44 +1951,45 @@ export function CollectionForm({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <StatStrip
-        quiet={quiet}
-        stats={[
-          {
-            label: t('Cards claimed'),
-            value: t.count(overview.claimed),
-            note: t('{count} new this week', { count: overview.claimedWeek }),
-          },
-          {
-            label: t('Collectors'),
-            value: t.count(overview.collectors),
-            note:
-              memberCount && memberCount > 0
-                ? t('{percent}% of members', {
-                    percent: Math.round((overview.collectors / memberCount) * 100),
-                  })
-                : t('{n, plural, one {# member card} other {# member cards}}', {
-                    n: overview.members,
-                  }),
-          },
-          {
-            label: t('Trades, 7 days'),
-            value: t.count(overview.tradesWeek),
-            note: value.trading.enabled ? t('Trading is on') : t('Trading is off'),
-          },
-          {
-            label: t('Sets completed'),
-            value: t.count(setsDone),
-            note: topSet && topSetName ? `${topSetName}: ${t.count(topSet[1])}` : undefined,
-          },
-        ]}
-      />
       <Tabs
         label={t('Collection')}
         value={tab}
         options={tabs.map((entry) => ({ ...entry, label: t(entry.label) }))}
         onChange={setTab}
       />
+      {tab === 'decks' ? (
+        <Figures
+          items={[
+            {
+              label: t('Cards claimed'),
+              value: t.count(overview.claimed),
+              note: t('{count} new this week', { count: overview.claimedWeek }),
+            },
+            {
+              label: t('Collectors'),
+              value: t.count(overview.collectors),
+              note:
+                memberCount && memberCount > 0
+                  ? t('{percent}% of members', {
+                      percent: Math.round((overview.collectors / memberCount) * 100),
+                    })
+                  : t('{n, plural, one {# member card} other {# member cards}}', {
+                      n: overview.members,
+                    }),
+            },
+            {
+              label: t('Trades, 7 days'),
+              value: t.count(overview.tradesWeek),
+              note: value.trading.enabled ? t('Trading is on') : t('Trading is off'),
+            },
+            {
+              label: t('Sets completed'),
+              value: t.count(setsDone),
+              note: topSet && topSetName ? `${topSetName}: ${t.count(topSet[1])}` : undefined,
+            },
+          ]}
+        />
+      ) : null}
       {tab === 'decks' ? (
         <Grid>
           <DecksPanel
