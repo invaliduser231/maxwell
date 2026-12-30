@@ -1,4 +1,4 @@
-import type { Actor } from '@maxwell/core';
+import { type Actor, CUSTOM_COMMAND } from '@maxwell/core';
 import {
   type CustomCommand,
   type commandsConfig,
@@ -173,6 +173,7 @@ export class CommandRunner {
 
   async #run(guildId: string, message: IncomingMessage, trigger: Trigger): Promise<void> {
     const { command } = trigger;
+    const started = performance.now();
     const { platform, settings, voice, log } = this.ctx.services;
     const isCommand = command.trigger === 'command';
     const seed = { seed: message.id, scope: message.channelId };
@@ -254,6 +255,13 @@ export class CommandRunner {
         );
     }
 
+    this.ctx.services.metrics.command({
+      command: CUSTOM_COMMAND,
+      module: this.ctx.key,
+      guildId,
+      ms: performance.now() - started,
+      ok: true,
+    });
     await this.store
       .used(guildId, command.id, message.author.id)
       .catch((error) => log.warn({ err: error, guild: guildId }, 'custom command usage failed'));

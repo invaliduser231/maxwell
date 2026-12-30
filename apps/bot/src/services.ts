@@ -1,4 +1,11 @@
-import type { AuditStore, GuildStore, ModuleStore, Sql, Votes } from '@maxwell/core';
+import type {
+  AuditStore,
+  GuildStore,
+  MetricsRecorder,
+  ModuleStore,
+  Sql,
+  Votes,
+} from '@maxwell/core';
 import type { CardStyles } from './cards/styles.js';
 import type { Registry } from './commands/registry.js';
 import type { Config } from './config.js';
@@ -24,6 +31,7 @@ export interface Services {
   jobs: Scheduler;
   undo: UndoRegistry;
   privacy: PrivacyRegistry;
+  metrics: MetricsRecorder;
   votes: Votes;
   cards: CardStyles;
   registry: Registry;

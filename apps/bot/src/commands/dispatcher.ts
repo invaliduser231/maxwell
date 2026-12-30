@@ -57,7 +57,7 @@ export class Dispatcher {
   }
 
   async #run(message: IncomingMessage): Promise<void> {
-    const { platform, guilds, registry, config, log, voice, settings } = this.services;
+    const { platform, guilds, registry, config, log, voice, settings, metrics } = this.services;
     const prefix = await guilds.prefix(message.guildId);
     const body = stripPrefix(message.content, prefix, platform.selfId);
     if (body === null) {
@@ -81,6 +81,7 @@ export class Dispatcher {
       if (!viaPrefix && (await this.#chatter.addressed(message, body))) return;
       const typed = tokens[0]?.value ?? '';
       if (viaPrefix && message.guildId && (await registry.claimed(message.guildId, typed))) return;
+      if (viaPrefix) metrics.skip('unknown');
       const guess = viaPrefix ? suggest(typed, registry.names()) : null;
       if (guess)
         await noise(voice.unknownCommand(`${prefix}${typed}`, `${prefix}${guess}`), SUGGEST_TTL);
@@ -97,6 +98,7 @@ export class Dispatcher {
 
     if (message.guildId && resolved.module.key !== 'general') {
       if (!(await settings.enabled(message.guildId, resolved.module.key))) {
+        metrics.skip('off');
         await noise(
           voice.moduleOff(moduleText(resolved.module.key, resolved.module).name),
           USAGE_TTL,
@@ -124,6 +126,7 @@ export class Dispatcher {
     }
 
     if (!command.run) {
+      metrics.skip('usage');
       const names = command.subcommands?.map((sub) => sub.name).join('|') ?? '';
       await noise(voice.usage(uiCopy.pickOne, `${prefix}${path.join(' ')} <${names}>`), USAGE_TTL);
       return;
@@ -143,6 +146,7 @@ export class Dispatcher {
           command.permissions,
         )) || (command.allow ? await command.allow(message, this.services) : false);
       if (!allowed) {
+        metrics.skip('denied');
         await reply(voice.missingPermissions(command.permissions));
         return;
       }
@@ -155,6 +159,7 @@ export class Dispatcher {
         command.botPermissions,
       );
       if (missing.length) {
+        metrics.skip('bot');
         await reply(voice.botMissingPermissions(missing));
         return;
       }
@@ -162,6 +167,7 @@ export class Dispatcher {
 
     const parsed = parseArgs(command.args ?? [], rest);
     if (!parsed.ok) {
+      metrics.skip('usage');
       const problem = voice.argProblem(parsed.arg, parsed.missing);
       await noise(voice.usage(problem, usageLine(prefix, path, command)), USAGE_TTL);
       return;
@@ -170,6 +176,7 @@ export class Dispatcher {
     if (command.cooldown) {
       const wait = this.#cooldowns.take(`${path.join(' ')}:${message.author.id}`, command.cooldown);
       if (wait > 0) {
+        metrics.skip('cooldown');
         await noise(voice.cooldown(new Date(Date.now() + wait), seed), Math.min(wait, NOISE_TTL));
         return;
       }
@@ -188,17 +195,27 @@ export class Dispatcher {
     };
 
     const started = performance.now();
+    const used = (ok: boolean) =>
+      metrics.command({
+        command: path.join(' '),
+        module: resolved.module.key,
+        guildId: message.guildId,
+        ms: performance.now() - started,
+        ok,
+      });
     try {
       if (command.guildOnly) {
         await command.run(ctx as GuildContext);
       } else {
         await command.run(ctx);
       }
+      used(true);
       log.debug(
         { command: path.join(' '), ms: Math.round(performance.now() - started) },
         'command',
       );
     } catch (error) {
+      used(false);
       const code = errorCode();
       log.error(
         { err: error, code, command: path.join(' '), guild: message.guildId },

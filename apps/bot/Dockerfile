@@ -34,6 +34,8 @@ COPY apps/bot/package.json apps/bot/
 COPY --from=build /app/apps/bot/dist apps/bot/dist
 COPY assets/png assets/png
 COPY assets/fonts assets/fonts
+ARG VERSION=
+ENV VERSION=$VERSION
 USER node
 WORKDIR /app/apps/bot
 EXPOSE 8080

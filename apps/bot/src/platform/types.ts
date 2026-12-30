@@ -396,6 +396,7 @@ export interface Platform {
   setStatus(text: string): void;
   guildCount(): number;
   guildIds(): string[];
+  guildRefs(): GuildRef[];
 
   send(channelId: string, message: Outgoing): Promise<string>;
   reply(message: IncomingMessage, reply: Outgoing): Promise<string>;

@@ -7,6 +7,7 @@ import {
   generalConfig,
   holdInstanceLock,
   type InstanceLock,
+  MetricsRecorder,
   ModuleStore,
   migrate,
   onDataKeyError,
@@ -23,6 +24,7 @@ import { setLanguageSource } from './i18n/language.js';
 import { createLogger } from './log.js';
 import { FluxerPlatform } from './platform/fluxer.js';
 import { loadModules, moduleMigrations } from './runtime/bootstrap.js';
+import { MetricsService } from './runtime/metrics.js';
 import { PrivacyRegistry } from './runtime/privacy.js';
 import { Scheduler } from './runtime/scheduler.js';
 import { Settings } from './runtime/settings.js';
@@ -35,7 +37,12 @@ import { Paginator } from './ui/paginator.js';
 import { Voice } from './ui/voice.js';
 
 const config = loadConfig();
-const log = createLogger(config.LOG_LEVEL, config.NODE_ENV === 'development');
+const recorder = new MetricsRecorder('bot');
+const log = createLogger(
+  config.LOG_LEVEL,
+  config.NODE_ENV === 'development',
+  (level, message, fields) => recorder.problem(level, message, fields),
+);
 const sql = connect(config.DATABASE_URL);
 const cipher = configureDataKey(config.DATA_KEY);
 if (!cipher.enabled) log.warn('DATA_KEY is not set, stored text is not encrypted');
@@ -74,6 +81,7 @@ const services: Services = {
   jobs,
   undo,
   privacy: new PrivacyRegistry(),
+  metrics: recorder,
   votes: new Votes(sql, fluxerList, log),
   cards: new CardStyles(sql, modules),
   registry: new Registry(),
@@ -95,6 +103,7 @@ await writeMeta(sql, 'commands', commandCatalog(services.registry)).catch((error
 );
 
 const stopStructure = watchStructure(platform, sql, log);
+const metrics = new MetricsService(recorder, sql, platform, log);
 const dispatcher = new Dispatcher(services);
 platform.on('message', (message) => {
   dispatcher.handle(message).catch((error) => log.error({ err: error }, 'dispatch failed'));
@@ -124,6 +133,7 @@ async function shutdown(signal: string): Promise<void> {
   await loaded.shutdown();
   health.close();
   await platform.disconnect().catch((error) => log.warn({ err: error }, 'disconnect failed'));
+  await metrics.stop();
   await lock?.release();
   await sql.end({ timeout: 5 });
   process.exit(0);
@@ -143,6 +153,9 @@ try {
   if (!stopping) throw error;
 }
 if (!stopping) {
+  await metrics
+    .start(config.VERSION ?? null)
+    .catch((error) => log.warn({ err: error }, 'could not record the start'));
   await platform.connect();
   jobs.start();
   if (cipher.enabled) {

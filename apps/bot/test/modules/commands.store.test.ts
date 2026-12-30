@@ -1,4 +1,4 @@
-import { connect, migrate, type Sql, silentLogger } from '@maxwell/core';
+import { connect, MetricsRecorder, migrate, type Sql, silentLogger } from '@maxwell/core';
 import definition, { type CommandsConfig, commandsConfig } from '@maxwell/core/modules/commands';
 import { generalConfig } from '@maxwell/core/modules/general';
 import { CommandStore } from '@maxwell/core/stores/commands';
@@ -30,6 +30,7 @@ describe.skipIf(!url)('custom commands with storage', () => {
     key: 'commands',
     definition,
     services: {
+      metrics: new MetricsRecorder('bot'),
       log: silentLogger,
       guilds: { prefix: async () => 'm!' },
       registry: { primary: (name: string) => ['help'].includes(name.toLowerCase()) },

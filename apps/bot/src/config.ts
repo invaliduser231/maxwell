@@ -29,6 +29,7 @@ const schema = z.object({
   FLUXER_WEB_URL: z.url().default('https://fluxer.com'),
   TWITCH_CLIENT_ID: z.string().optional(),
   TWITCH_CLIENT_SECRET: z.string().optional(),
+  VERSION: z.string().optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

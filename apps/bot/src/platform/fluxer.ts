@@ -371,6 +371,10 @@ export class FluxerPlatform implements Platform {
     return [...this.#client.guilds.keys()];
   }
 
+  guildRefs(): GuildRef[] {
+    return [...this.#client.guilds.values()].map(toGuildRef);
+  }
+
   setStatus(text: string): void {
     this.#client.user?.setPresence({ status: 'online', customStatus: { text } });
   }

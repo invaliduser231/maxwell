@@ -1,6 +1,7 @@
 import { RetentionStore } from '@maxwell/core';
 import general from '@maxwell/core/modules/general';
 import { AfkStore } from '@maxwell/core/stores/afk';
+import { MetricsStore } from '@maxwell/core/stores/metrics';
 import { defineBotModule } from '../../runtime/module.js';
 import { Confirmations } from '../moderation/confirm.js';
 import { AfkTracker, afkCommand } from './afk.js';
@@ -20,7 +21,7 @@ export default defineBotModule({
   commands: generalCommands,
   setup(ctx) {
     const { services } = ctx;
-    const { platform, guilds, log, votes } = services;
+    const { platform, guilds, log, votes, metrics } = services;
 
     const afk = new AfkTracker(services, new AfkStore(services.sql));
     const confirmations = new Confirmations();
@@ -36,14 +37,17 @@ export default defineBotModule({
     });
 
     ctx.on('ready', () => platform.setStatus('Mention me for help'), { always: true });
-    ctx.on('guildAvailable', (guild) => guilds.joined(guild.id).then(() => undefined), {
-      always: true,
-    });
+    const joined = async (guildId: string) => {
+      const fresh = await guilds.joined(guildId);
+      if (fresh) metrics.guild('joined');
+      return fresh;
+    };
+    ctx.on('guildAvailable', (guild) => joined(guild.id).then(() => undefined), { always: true });
     ctx.on(
       'guildJoin',
       async (guild) => {
         log.info({ guild: guild.id, name: guild.name }, 'joined guild');
-        if (await guilds.joined(guild.id)) await greet(services, guild);
+        if (await joined(guild.id)) await greet(services, guild);
       },
       { always: true },
     );
@@ -52,6 +56,7 @@ export default defineBotModule({
       async (guildId) => {
         log.info({ guild: guildId }, 'left guild');
         await guilds.left(guildId);
+        metrics.guild('lost');
       },
       { always: true },
     );
@@ -71,6 +76,7 @@ export default defineBotModule({
         const removed = await retention.run(now);
         if (Object.values(removed).some((count) => count > 0))
           log.info(removed, 'old data removed');
+        await new MetricsStore(services.sql).prune(now);
       } finally {
         await ctx.schedule('retention', retentionAt(now + DAY));
       }
