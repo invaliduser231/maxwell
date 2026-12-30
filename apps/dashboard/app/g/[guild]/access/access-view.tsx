@@ -12,9 +12,9 @@ import {
   useSortedFade,
 } from '@/components/module-shell';
 import { failed, type Status, StatusText, sorted } from '@/components/status-text';
-import { Avatar, Chip, CloseIcon, Empty, Panel, Row, roleColor } from '@/components/ui';
+import { Avatar, Chip, CloseIcon, Empty, Grid, Panel, Row, roleColor } from '@/components/ui';
 import { saveAccess } from '@/lib/actions';
-import type { Key, Translator } from '@/lib/i18n';
+import type { Key } from '@/lib/i18n';
 import { type FoundPerson, searchMembers } from './actions';
 
 type Level = 'view' | 'edit';
@@ -49,8 +49,10 @@ const levelKeys: { value: Level | 'none'; label: Key }[] = [
   { value: 'edit', label: 'Edit' },
 ];
 
-function levelsFor(t: Translator) {
-  return levelKeys.map((level) => ({ value: level.value, label: t(level.label) }));
+const rank: Record<Level | 'none', number> = { none: 0, view: 1, edit: 2 };
+
+function principalKey(principal: Principal): string {
+  return `${principal.type}:${principal.id}`;
 }
 
 function cellKey(type: SubjectType, id: string, module: string): string {
@@ -128,6 +130,7 @@ export function AccessView({
   });
   const [savedPrincipals, setSavedPrincipals] = useState(principals);
   const readOnly = useReadOnly();
+  const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<FoundPerson[]>([]);
@@ -229,6 +232,7 @@ export function AccessView({
       ...previous,
       { type: 'user', id: person.id, name: person.name, color: PERSON_COLOR },
     ]);
+    setPicked(`user:${person.id}`);
     closeAdd();
   };
 
@@ -240,6 +244,7 @@ export function AccessView({
       ...previous,
       { type: 'role', id: role.id, name: role.name, color: roleColor(role.color) },
     ]);
+    setPicked(`role:${role.id}`);
     closeAdd();
   };
 
@@ -262,13 +267,8 @@ export function AccessView({
     closeAdd();
   };
 
-  const rows: { title: string; key: string }[][] = [
-    [{ title: t('All modules'), key: ALL }],
-    ...groups.map((group) =>
-      group.modules.map((module) => ({ title: module.name, key: module.key })),
-    ),
-  ];
-  const span = principals.length + 1;
+  const chosen =
+    principals.find((principal) => principalKey(principal) === picked) ?? principals[0] ?? null;
 
   const summary = (principal: Principal) => {
     const prefix = `${principal.type}:${principal.id}:`;
@@ -317,205 +317,163 @@ export function AccessView({
         />
       </PageHeader>
 
-      <Panel
-        title={t('Who can open the dashboard')}
-        id="access-who"
-        actions={principals.length > 0 && !readOnly ? addControls : null}
-      >
-        <Row
-          title={t('Owner and admins')}
-          sub={t('{owner} and everyone with Manage Community', { owner: ownerName })}
+      <Grid>
+        <Panel
+          title={t('Who can open the dashboard')}
+          id="access-who"
+          span={principals.length > 0 ? 5 : 12}
+          actions={principals.length > 0 && !readOnly ? addControls : null}
         >
-          <Chip>{t('Full access')}</Chip>
-        </Row>
-        {principals.map((principal) => (
           <Row
-            key={`${principal.type}:${principal.id}`}
-            title={principal.name}
-            sub={`${principal.type === 'role' ? t('Role') : t('Member')}, ${summary(principal)}`}
-            leading={
-              principal.type === 'role' ? (
-                <span className="mx-dot" style={{ background: principal.color }} />
-              ) : undefined
-            }
+            title={t('Owner and admins')}
+            sub={t('{owner} and everyone with Manage Community', { owner: ownerName })}
           >
-            {readOnly ? null : (
+            <Chip>{t('Full access')}</Chip>
+          </Row>
+          {principals.map((principal) => (
+            <div key={principalKey(principal)} className="mx-row">
+              {principal.type === 'role' ? (
+                <span className="mx-dot" style={{ background: principal.color }} />
+              ) : null}
               <button
                 type="button"
-                className="mx-btn mx-btn-ghost"
-                aria-label={t('Remove {name}', { name: principal.name })}
-                onClick={() => remove(principal)}
+                className="mx-pick mx-row-main"
+                aria-pressed={principal === chosen}
+                onClick={() => setPicked(principalKey(principal))}
               >
-                <CloseIcon />
+                <span className="mx-row-title">{principal.name}</span>
+                <span className="mx-sub">
+                  {`${principal.type === 'role' ? t('Role') : t('Member')}, ${summary(principal)}`}
+                </span>
               </button>
-            )}
-          </Row>
-        ))}
-        {adding ? (
-          <div className="mx-row">
-            <div className="mx-inset mx-stack" style={{ flex: 1, padding: 12, gap: 10 }}>
-              <div className="mx-inline">
-                <input
-                  className="mx-input"
-                  type="text"
-                  role="searchbox"
-                  aria-label={t('Find a member')}
-                  value={query}
-                  maxLength={64}
-                  placeholder={t('Name or ID')}
-                  style={{ flex: '1 1 220px', maxWidth: 320 }}
-                  onChange={(event) => setQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      const first = found[0];
-                      if (first) addPerson(first);
-                    }
-                  }}
-                />
-                <button type="button" className="mx-btn mx-btn-ghost" onClick={closeAdd}>
-                  {t('Cancel')}
+              {readOnly ? null : (
+                <button
+                  type="button"
+                  className="mx-btn mx-btn-ghost"
+                  aria-label={t('Remove {name}', { name: principal.name })}
+                  onClick={() => remove(principal)}
+                >
+                  <CloseIcon />
                 </button>
-                <StatusText status={addError ? failed(addError) : null} />
-              </div>
-              {query.trim().length >= 2 ? (
-                <div className="mx-chips">
-                  {found.map((person) => (
-                    <button
-                      key={person.id}
-                      type="button"
-                      className="mx-chip"
-                      style={{ border: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}
-                      onClick={() => addPerson(person)}
-                    >
-                      <Avatar src={person.avatar} name={person.name} size={18} />
-                      {person.name}
-                    </button>
-                  ))}
-                  {found.length === 0 ? (
-                    <span className="mx-sub">{searching ? t('Searching') : t('Nobody found')}</span>
-                  ) : null}
-                </div>
-              ) : null}
+              )}
             </div>
-          </div>
-        ) : null}
-        {principals.length === 0 && !adding ? (
-          <Empty mood="sleeping">
-            <div className="mx-stack" style={{ alignItems: 'center' }}>
-              <span>{t('Nobody else has access yet.')}</span>
-              {readOnly ? null : <div className="mx-inline">{addControls}</div>}
-            </div>
-          </Empty>
-        ) : null}
-      </Panel>
-
-      {principals.length > 0 ? (
-        <Panel title={t('Access per module')} id="access-matrix">
-          <div className="mx-scroll">
-            <table className="mx-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('Module')}</th>
-                  {principals.map((principal) => (
-                    <th key={`${principal.type}:${principal.id}`} scope="col">
-                      <span className="mx-inline" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                        {principal.type === 'role' ? (
-                          <span className="mx-dot" style={{ background: principal.color }} />
-                        ) : null}
-                        {principal.name}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((group, index) => (
-                  <Group
-                    key={group[0]?.key ?? index}
-                    title={index === 0 ? null : (groups[index - 1]?.title ?? null)}
-                    span={span}
-                    modules={group}
-                    principals={principals}
-                    cells={cells}
-                    onLevel={setLevel}
+          ))}
+          {adding ? (
+            <div className="mx-row">
+              <div className="mx-inset mx-stack" style={{ flex: 1, padding: 12, gap: 10 }}>
+                <div className="mx-inline">
+                  <input
+                    className="mx-input"
+                    type="text"
+                    role="searchbox"
+                    aria-label={t('Find a member')}
+                    value={query}
+                    maxLength={64}
+                    placeholder={t('Name or ID')}
+                    style={{ flex: '1 1 220px', maxWidth: 320 }}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        const first = found[0];
+                        if (first) addPerson(first);
+                      }
+                    }}
                   />
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  <button type="button" className="mx-btn mx-btn-ghost" onClick={closeAdd}>
+                    {t('Cancel')}
+                  </button>
+                  <StatusText status={addError ? failed(addError) : null} />
+                </div>
+                {query.trim().length >= 2 ? (
+                  <div className="mx-chips">
+                    {found.map((person) => (
+                      <button
+                        key={person.id}
+                        type="button"
+                        className="mx-chip"
+                        style={{ border: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}
+                        onClick={() => addPerson(person)}
+                      >
+                        <Avatar src={person.avatar} name={person.name} size={18} />
+                        {person.name}
+                      </button>
+                    ))}
+                    {found.length === 0 ? (
+                      <span className="mx-sub">
+                        {searching ? t('Searching') : t('Nobody found')}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {principals.length === 0 && !adding ? (
+            <Empty mood="sleeping">
+              <div className="mx-stack" style={{ alignItems: 'center' }}>
+                <span>{t('Nobody else has access yet.')}</span>
+                {readOnly ? null : <div className="mx-inline">{addControls}</div>}
+              </div>
+            </Empty>
+          ) : null}
         </Panel>
-      ) : null}
+
+        {chosen ? (
+          <Panel title={t('What {name} may do', { name: chosen.name })} span={7} id="access-levels">
+            <Levels principal={chosen} groups={groups} cells={cells} onLevel={setLevel} />
+          </Panel>
+        ) : null}
+      </Grid>
     </>
   );
 }
 
-function Group({
-  title,
-  span,
-  modules,
-  principals,
+function Levels({
+  principal,
+  groups,
   cells,
   onLevel,
 }: {
-  title: string | null;
-  span: number;
-  modules: { title: string; key: string }[];
-  principals: Principal[];
+  principal: Principal;
+  groups: ModuleGroupRow[];
   cells: Record<string, Level>;
   onLevel: (principal: Principal, module: string, level: Level | 'none') => void;
 }) {
   const t = useT();
-  const levels = levelsFor(t);
+  const own = (module: string) =>
+    cells[cellKey(principal.type, principal.id, module)] ?? ('none' as const);
+  const everywhere = own(ALL);
+  const floor = rank[everywhere];
+  const row = (module: { key: string; name: string }) => {
+    const all = module.key === ALL;
+    const level = all || rank[own(module.key)] > floor ? own(module.key) : everywhere;
+    return (
+      <div key={module.key} className="mx-row mx-access-row">
+        <span className={all ? 'mx-row-title mx-row-main' : 'mx-row-main'}>{module.name}</span>
+        <Seg
+          label={t('{name} access to {module}', { name: principal.name, module: module.name })}
+          value={level}
+          options={levelKeys.map((entry) => ({
+            value: entry.value,
+            label: t(entry.label),
+            disabled: !all && rank[entry.value] < floor,
+          }))}
+          onChange={(next) =>
+            onLevel(principal, module.key, !all && rank[next] <= floor ? 'none' : next)
+          }
+        />
+      </div>
+    );
+  };
   return (
     <>
-      {title ? (
-        <tr>
-          <td
-            colSpan={span}
-            style={{
-              background: 'var(--mx-inset)',
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--mx-faint)',
-              padding: '6px 16px',
-            }}
-          >
-            {title}
-          </td>
-        </tr>
-      ) : null}
-      {modules.map((module) => (
-        <tr key={module.key}>
-          <th
-            scope="row"
-            style={{
-              whiteSpace: 'nowrap',
-              textAlign: 'left',
-              fontWeight: 400,
-              fontSize: 13,
-              color: 'var(--mx-text)',
-              padding: '7px 16px',
-              borderTop: '1px solid var(--mx-line)',
-              borderBottom: 0,
-            }}
-          >
-            {module.title}
-          </th>
-          {principals.map((principal) => (
-            <td key={`${principal.type}:${principal.id}`} style={{ padding: '5px 16px' }}>
-              <Seg
-                label={t('{name} access to {module}', {
-                  name: principal.name,
-                  module: module.title,
-                })}
-                value={cells[cellKey(principal.type, principal.id, module.key)] ?? 'none'}
-                options={levels}
-                onChange={(level) => onLevel(principal, module.key, level)}
-              />
-            </td>
-          ))}
-        </tr>
+      {row({ key: ALL, name: t('All modules') })}
+      {groups.map((group) => (
+        <div key={group.title}>
+          <h3 className="mx-row-heading">{group.title}</h3>
+          {group.modules.map(row)}
+        </div>
       ))}
     </>
   );
