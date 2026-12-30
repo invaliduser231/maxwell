@@ -139,7 +139,6 @@ function CommandsPanel({ commands, prefix }: { commands: CommandRow[]; prefix: s
                 <span className="mx-sub">{command.description}</span>
               </div>
               <Switch
-                order
                 checked={on}
                 disabled={pending}
                 label={on ? t('{name} on', { name }) : t('{name} off', { name })}
@@ -196,7 +195,6 @@ function EscalationPanel() {
       id="escalation"
       actions={
         <Switch
-          order
           checked={value.escalationEnabled}
           label={t('Escalation')}
           onChange={(escalationEnabled) => set({ escalationEnabled })}
@@ -527,13 +525,11 @@ export function SettingsTab({
               />
             </div>
             <ToggleRow
-              order
               title={t('Reason required')}
               checked={value.requireReason}
               onChange={(requireReason) => set({ requireReason })}
             />
             <ToggleRow
-              order
               title={t('DM the member')}
               checked={value.dmMembers}
               onChange={(dmMembers) => set({ dmMembers })}

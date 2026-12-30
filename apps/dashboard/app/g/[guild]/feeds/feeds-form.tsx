@@ -389,7 +389,6 @@ function Sources({
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <Switch
-                      order
                       checked={feed.enabled}
                       label={
                         feed.enabled
@@ -623,14 +622,12 @@ function Editor({
         )}
         <Fields>
           <ToggleRow
-            order
             title={t('Show as embed')}
             checked={feed.embed}
             onChange={(embed) => onChange({ embed })}
           />
           {feed.type === 'youtube' ? (
             <ToggleRow
-              order
               title={t('Include Shorts')}
               checked={feed.shorts}
               onChange={(shorts) => onChange({ shorts })}
@@ -638,7 +635,6 @@ function Editor({
           ) : null}
           {feed.type === 'bluesky' ? (
             <ToggleRow
-              order
               title={t('Include reposts')}
               checked={feed.reposts}
               onChange={(reposts) => onChange({ reposts })}

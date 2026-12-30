@@ -261,6 +261,21 @@ export function ModuleIcon({
   );
 }
 
+export function Glyph({ d, size = 18 }: { d: string; size?: number }) {
+  return (
+    <svg className="mx-glyph" width={size} height={size} viewBox="28 28 104 104" aria-hidden="true">
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function LockIcon({ label }: { label: string }) {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" role="img" aria-label={label}>

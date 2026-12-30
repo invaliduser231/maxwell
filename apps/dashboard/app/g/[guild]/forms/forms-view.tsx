@@ -13,6 +13,7 @@ import {
   TextInput,
   ToggleRow,
 } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { ChannelType, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { fingerprint } from '@/components/live';
@@ -386,23 +387,7 @@ function FormStats({
     { label: t('Approved'), value: t.count(countFor(counts, form.id, 'accepted')) },
     ...(median === undefined ? [] : [{ label: t('Median review'), value: span(t, median * 1000) }]),
   ];
-  return (
-    <section className="mx-panel" aria-label={t('Numbers')}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {stats.map((stat) => (
-          <div className="mx-stat" key={stat.label}>
-            <span className="mx-stat-label">{stat.label}</span>
-            <span className="mx-stat-value">{stat.value}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+  return <Figures label={t('Numbers')} items={stats} />;
 }
 
 export function FormsView({

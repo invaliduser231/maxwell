@@ -166,6 +166,8 @@ function emojiMarkup(emoji: string): string {
   return bare ? `<:${bare[1]}:${bare[2]}>` : trimmed;
 }
 
+const DEFAULT_EMOJI = '📩';
+
 function EmojiMark({ emoji }: { emoji: string }) {
   if (!emoji.trim()) return <EnvelopeIcon />;
   return <Markdown text={emojiMarkup(emoji)} as="span" />;
@@ -379,7 +381,7 @@ function PanelSetup({
               color="#F26B3A"
               title={panel.title || panel.name}
               description={description}
-              vars={panel.emoji.trim() ? { emoji: emojiMarkup(panel.emoji) } : undefined}
+              vars={{ emoji: emojiMarkup(panel.emoji || DEFAULT_EMOJI) }}
             />
             <div style={{ display: 'flex', gap: 6 }}>
               <span className="mx-chip">

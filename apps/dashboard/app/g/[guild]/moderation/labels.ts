@@ -1,4 +1,4 @@
-import type { Key } from '@/lib/i18n';
+import type { Key, Translator } from '@/lib/i18n';
 
 export const ACTION_COLORS: Record<string, string> = {
   ban: '#EC5B78',
@@ -19,3 +19,8 @@ export const ACTION_NAMES: Record<string, Key> = {
   warn: 'Warn',
   flag: 'Review',
 };
+
+export function actionName(t: Translator, action: string): string {
+  const key = ACTION_NAMES[action];
+  return key ? t(key) : action;
+}

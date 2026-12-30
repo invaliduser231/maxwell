@@ -6,10 +6,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { AddPicker, Seg, Tabs, TextArea, TextInput } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { fingerprint, useLive } from '@/components/live';
 import { useDraft, useReadOnly } from '@/components/module-shell';
+import { Split } from '@/components/split';
 import { type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
 import { Empty, Panel, PanelBody } from '@/components/ui';
@@ -65,7 +67,6 @@ function usePanelName(): (id: string) => string {
 function Stats({ overview }: { overview: TicketOverview }) {
   const t = useT();
   const median = overview.medianFirstResponseSeconds;
-  const quiet = overview.open === 0 && overview.closedWeek === 0;
   const stats = [
     {
       label: t('Open tickets'),
@@ -79,7 +80,7 @@ function Stats({ overview }: { overview: TicketOverview }) {
     },
     {
       label: t('First reply, median'),
-      value: median === null ? '0' : span(t, median * 1000),
+      value: median === null ? null : span(t, median * 1000),
       note: median === null ? null : t('Last 30 days'),
     },
     {
@@ -93,7 +94,7 @@ function Stats({ overview }: { overview: TicketOverview }) {
       label: t('Rating'),
       value:
         overview.averageRating === null
-          ? '0'
+          ? null
           : overview.averageRating.toLocaleString(t.locale, {
               minimumFractionDigits: 1,
               maximumFractionDigits: 1,
@@ -103,20 +104,7 @@ function Stats({ overview }: { overview: TicketOverview }) {
         : null,
     },
   ];
-  return (
-    <div
-      className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
-    >
-      {stats.map((stat) => (
-        <div className="mx-stat" key={stat.label}>
-          <span className="mx-stat-label">{stat.label}</span>
-          <span className="mx-stat-value">{stat.value}</span>
-          {stat.note ? <span className="mx-sub">{stat.note}</span> : null}
-        </div>
-      ))}
-    </div>
-  );
+  return <Figures items={stats} />;
 }
 
 function OpenList({
@@ -163,7 +151,7 @@ function OpenList({
         <Empty>{open.length === 0 ? t('No open tickets right now.') : t('Nothing here.')}</Empty>
       ) : (
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-ticket-table">
             <thead>
               <tr>
                 <th scope="col">{t('Ticket')}</th>
@@ -651,6 +639,7 @@ export function TicketsView({
   const readOnly = useReadOnly();
   const [tab, setTab] = useState<Tab>('open');
   const [selected, setSelected] = useState<string | null>(first?.ticket.id ?? null);
+  const [opened, setOpened] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(first);
   const [known, setKnown] = useState<Names>(names);
   const [, start] = useTransition();
@@ -705,13 +694,13 @@ export function TicketsView({
 
   return (
     <>
-      {hasStats ? <Stats overview={overview} /> : null}
       <Tabs
         label={t('Tickets')}
         value={tab}
         options={tabs.map((option) => ({ ...option, label: t(option.label) }))}
         onChange={setTab}
       />
+      {tab === 'open' && hasStats ? <Stats overview={overview} /> : null}
       {tab === 'open' && nothing ? (
         <Panel id="t-open">
           <Empty mood="sleeping">
@@ -731,14 +720,17 @@ export function TicketsView({
         </Panel>
       ) : null}
       {tab === 'open' && !nothing ? (
-        <div className="mx-grid">
+        <Split open={opened} onBack={() => setOpened(false)}>
           <div className={side ? 'mx-s7' : 'mx-s12'} style={column}>
             <OpenList
               open={open}
               names={known}
               now={now}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={(id) => {
+                setSelected(id);
+                setOpened(true);
+              }}
             />
             {closed.length > 0 ? (
               <Closed initial={closed} initialMore={moreClosed} names={known} now={now} />
@@ -759,7 +751,7 @@ export function TicketsView({
               {overview.ratings > 0 ? <Ratings overview={overview} /> : null}
             </div>
           ) : null}
-        </div>
+        </Split>
       ) : null}
       {tab === 'panels' ? <PanelsTab saved={saved} published={published} /> : null}
       {tab === 'settings' ? <SettingsTab /> : null}

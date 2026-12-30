@@ -43,7 +43,6 @@ export default async function TranscriptPage({
       <PageHeader
         title={t('Ticket #{number}', { number: padNumber(ticket.number) })}
         page="tickets"
-        pole="north"
       />
       <TranscriptView
         ticket={ticketView(ticket)}

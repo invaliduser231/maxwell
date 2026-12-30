@@ -347,12 +347,13 @@ export async function loadFile(
   }
   for (const hit of hits) {
     const rule = ruleLabels[hit.rule];
-    const action = ACTION_NAMES[hit.action ?? ''];
+    const key = ACTION_NAMES[hit.action ?? ''];
+    const name = rule ? t(rule) : hit.rule;
     timeline.push({
       id: `hit-${hit.id}`,
       kind: 'automod',
       color: '#3A9EEA',
-      title: `AutoMod: ${rule ? t(rule) : hit.rule}${hit.action ? `, ${action ? t(action) : hit.action}` : ''}`,
+      title: `AutoMod: ${key ? `${name}, ${t(key)}` : name}`,
       detail: hit.detail || (hit.mode === 'log' ? t('Logged only') : t('Message removed')),
       quote: hit.content,
       at: new Date(hit.createdAt).toISOString(),

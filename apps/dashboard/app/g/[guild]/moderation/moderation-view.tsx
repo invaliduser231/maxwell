@@ -1,14 +1,16 @@
 'use client';
 
 import type { CaseAction } from '@maxwell/core/modules/moderation';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Seg, Select, Tabs } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useReadOnly } from '@/components/module-shell';
+import { Split } from '@/components/split';
 import { type Status, StatusText } from '@/components/status-text';
-import { Empty, Grid } from '@/components/ui';
+import { Empty } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
 import { until, when } from '@/lib/time';
 import { CaseDetail } from './case-detail';
@@ -39,33 +41,32 @@ const rangeOptions: { value: Range; label: Key }[] = [
 function StatsBar({ stats, now }: { stats: Stats; now: string }) {
   const t = useT();
   const { timezone } = useGuild();
-  const share = stats.total30 > 0 ? Math.round((stats.automated30 / stats.total30) * 100) : 0;
-  const quiet = stats.activeTimeouts + stats.activeBans + stats.warns30 + stats.total30 === 0;
+  const share = stats.total30 > 0 ? Math.round((stats.automated30 / stats.total30) * 100) : null;
   const items = [
     {
       label: t('Active timeouts'),
       value: t.count(stats.activeTimeouts),
-      sub: stats.timeoutEndsAt
+      note: stats.timeoutEndsAt
         ? t('Longest until {when}', { when: until(t, stats.timeoutEndsAt, now, timezone) })
         : null,
     },
     {
       label: t('Active bans'),
       value: t.count(stats.activeBans),
-      sub: stats.temporaryBans > 0 ? t('{count} temporary', { count: stats.temporaryBans }) : null,
+      note: stats.temporaryBans > 0 ? t('{count} temporary', { count: stats.temporaryBans }) : null,
     },
     {
       label: t('Warns, 30 days'),
       value: t.count(stats.warns30),
-      sub:
+      note:
         stats.warned30 > 0
           ? t('{n, plural, one {# member} other {# members}}', { n: stats.warned30 })
           : null,
     },
     {
       label: t('Handled by Maxwell'),
-      value: `${share}%`,
-      sub:
+      value: share === null ? null : `${share}%`,
+      note:
         stats.total30 > 0
           ? t('{n, plural, one {of # case, 30 days} other {of # cases, 30 days}}', {
               n: stats.total30,
@@ -73,20 +74,7 @@ function StatsBar({ stats, now }: { stats: Stats; now: string }) {
           : null,
     },
   ];
-  return (
-    <div
-      className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
-    >
-      {items.map((item) => (
-        <div key={item.label} className="mx-stat">
-          <span className="mx-stat-label">{item.label}</span>
-          <span className="mx-stat-value">{item.value}</span>
-          {item.sub ? <span className="mx-sub">{item.sub}</span> : null}
-        </div>
-      ))}
-    </div>
-  );
+  return <Figures items={items} />;
 }
 
 function CasesTab({
@@ -113,6 +101,7 @@ function CasesTab({
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   const { timezone } = useGuild();
   const readOnly = useReadOnly();
   const [search, setSearch] = useState(query.q);
@@ -159,15 +148,15 @@ function CasesTab({
 
   const go = (patch: Partial<CaseQuery> & { case?: number | null }) => {
     const next = { ...query, page: 0, ...patch };
-    const params = new URLSearchParams();
-    if (next.action) params.set('action', next.action);
-    if (next.mod) params.set('mod', next.mod);
-    if (next.range !== 'all') params.set('range', next.range);
-    if (next.q) params.set('q', next.q);
-    if (next.page > 0) params.set('page', String(next.page));
+    const filters = new URLSearchParams();
+    if (next.action) filters.set('action', next.action);
+    if (next.mod) filters.set('mod', next.mod);
+    if (next.range !== 'all') filters.set('range', next.range);
+    if (next.q) filters.set('q', next.q);
+    if (next.page > 0) filters.set('page', String(next.page));
     const caseNumber = patch.case === undefined ? null : patch.case;
-    if (caseNumber) params.set('case', String(caseNumber));
-    const text = params.toString();
+    if (caseNumber) filters.set('case', String(caseNumber));
+    const text = filters.toString();
     start(() => router.push(text ? `${pathname}?${text}` : pathname, { scroll: false }));
   };
 
@@ -205,7 +194,7 @@ function CasesTab({
     <>
       {massPanel}
       <StatsBar stats={stats} now={now} />
-      <Grid>
+      <Split open={params.has('case')} onBack={() => go({ page: query.page })}>
         <section className={`mx-panel mx-s${selected ? 8 : 12}`} aria-labelledby="cases-title">
           <div className="mx-panel-head">
             <h2 id="cases-title">{t('Cases')}</h2>
@@ -277,7 +266,7 @@ function CasesTab({
             </Empty>
           ) : (
             <div className="mx-scroll" style={{ opacity: pending ? 0.6 : 1 }}>
-              <table className="mx-table">
+              <table className="mx-table mx-table-fit mx-case-table">
                 <thead>
                   <tr>
                     <th scope="col">{t('Case')}</th>
@@ -316,22 +305,18 @@ function CasesTab({
                             {action ? t(action) : entry.action}
                           </span>
                         </td>
-                        <td>{t.raw(entry.member)}</td>
-                        <td className="mx-muted">{t.raw(entry.moderator)}</td>
+                        <td className="mx-ellipsis">{t.raw(entry.member)}</td>
+                        <td className="mx-muted mx-ellipsis">{t.raw(entry.moderator)}</td>
                         <td
-                          className={entry.voidedAt || !entry.reason ? 'mx-muted' : undefined}
-                          style={{
-                            maxWidth: 260,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
+                          className={
+                            entry.voidedAt || !entry.reason
+                              ? 'mx-cell-long mx-muted'
+                              : 'mx-cell-long'
+                          }
                         >
                           {entry.voidedAt ? t('Void') : (entry.reason ?? t('No reason'))}
                         </td>
-                        <td className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
-                          {when(t, entry.createdAt, now, timezone)}
-                        </td>
+                        <td className="mx-muted">{when(t, entry.createdAt, now, timezone)}</td>
                       </tr>
                     );
                   })}
@@ -363,7 +348,7 @@ function CasesTab({
         </section>
 
         {selected ? <CaseDetail key={selected.number} initial={selected} now={now} /> : null}
-      </Grid>
+      </Split>
     </>
   );
 }

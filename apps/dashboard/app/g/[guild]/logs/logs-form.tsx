@@ -398,7 +398,6 @@ export function LogsForm({
                         }
                       />
                       <Switch
-                        order
                         checked={on}
                         label={on ? t('{name} on', { name }) : t('{name} off', { name })}
                         onChange={(enabled) =>
@@ -492,7 +491,6 @@ export function LogsForm({
               />
             </div>
             <ToggleRow
-              order
               title={t('Ignore bots')}
               checked={value.ignoreBots}
               onChange={(ignoreBots) => set({ ignoreBots })}

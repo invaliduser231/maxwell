@@ -140,7 +140,6 @@ export function VoiceForm({
     <Panel title={t('Owners')} span={5} id="vc-cmd">
       <Row title={t('Owner manages the room')}>
         <Switch
-          order
           label={t('Owner manages the room')}
           checked={value.ownerPermissions}
           onChange={(ownerPermissions) => set({ ownerPermissions })}
@@ -148,7 +147,6 @@ export function VoiceForm({
       </Row>
       <Row title={t('Hand over when the owner leaves')}>
         <Switch
-          order
           label={t('Hand over when the owner leaves')}
           checked={value.transferOnLeave}
           onChange={(transferOnLeave) => set({ transferOnLeave })}

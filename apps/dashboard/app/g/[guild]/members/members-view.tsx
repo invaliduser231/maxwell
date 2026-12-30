@@ -2,14 +2,16 @@
 
 import type { ReasonTemplate } from '@maxwell/core/modules/moderation';
 import type { MemberView } from '@maxwell/core/stores/moderation';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Checkbox, Seg, Select } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { Markdown } from '@/components/message-preview';
+import { Split } from '@/components/split';
 import { failed, type Status, StatusText } from '@/components/status-text';
-import { Avatar, Callout, Empty, Grid, type Mood } from '@/components/ui';
+import { Avatar, Callout, Empty, type Mood } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
 import { age, date, dayTime, duration, since } from '@/lib/time';
 import { ReasonPicks, withChoice } from '../moderation/reason-picks';
@@ -379,7 +381,7 @@ function FilePanel({
     { label: t('Notes'), value: t.count(file.stats.notes) },
     { label: t('Invited'), value: file.stats.invited },
   ];
-  const quiet =
+  const _quiet =
     file.stats.cases + file.stats.activeWarns + file.stats.automod + file.stats.notes === 0 &&
     file.stats.invited === '0';
 
@@ -394,7 +396,7 @@ function FilePanel({
   if (file.banned) quick.splice(quick.indexOf('ban'), 1, 'unban');
 
   return (
-    <section className="mx-panel mx-s8" aria-labelledby="file-title">
+    <section className="mx-panel mx-s7" aria-labelledby="file-title">
       <div
         className="mx-panel-body"
         style={{
@@ -469,23 +471,7 @@ function FilePanel({
         </div>
       ) : null}
 
-      <div
-        className={quiet ? 'mx-inset mx-stat-quiet' : 'mx-inset'}
-        style={{
-          margin: '0 16px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-        }}
-      >
-        {stats.map((stat) => (
-          <div key={stat.label} className="mx-stat">
-            <span className="mx-stat-label">{stat.label}</span>
-            <span className="mx-stat-value" style={{ fontSize: 18 }}>
-              {stat.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      <Figures inset items={stats} />
 
       <div className="mx-panel-head" style={{ paddingTop: 18 }}>
         <h3>{t('Timeline')}</h3>
@@ -588,17 +574,18 @@ export function MembersView({
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   const [search, setSearch] = useState(q);
   const [pending, start] = useTransition();
 
   const go = (next: { view?: MemberView; q?: string; member?: string | null }) => {
-    const params = new URLSearchParams();
+    const query = new URLSearchParams();
     const nextView = next.view ?? view;
     const nextQ = next.q ?? q;
-    if (nextView !== 'flagged') params.set('view', nextView);
-    if (nextQ) params.set('q', nextQ);
-    if (next.member) params.set('member', next.member);
-    const text = params.toString();
+    if (nextView !== 'flagged') query.set('view', nextView);
+    if (nextQ) query.set('q', nextQ);
+    if (next.member) query.set('member', next.member);
+    const text = query.toString();
     start(() => router.push(text ? `${pathname}?${text}` : pathname, { scroll: false }));
   };
 
@@ -629,8 +616,8 @@ export function MembersView({
   ) : null;
 
   return (
-    <Grid>
-      <section className={`mx-panel mx-s${alone ? 12 : 4}`} aria-labelledby="list-title">
+    <Split open={params.has('member')} onBack={() => go({ member: null })}>
+      <section className={`mx-panel mx-s${alone ? 12 : 5}`} aria-labelledby="list-title">
         <div className="mx-panel-head">
           <h2 id="list-title">{t('Members')}</h2>
           {memberCount !== null ? <span className="mx-sub">{t.count(memberCount)}</span> : null}
@@ -703,10 +690,10 @@ export function MembersView({
           banDeleteMessageDays={banDeleteMessageDays}
         />
       ) : alone ? null : (
-        <section className="mx-panel mx-s8" aria-label={t('Member file')}>
+        <section className="mx-panel mx-s7" aria-label={t('Member file')}>
           <Empty mood="skeptical">{t('Maxwell knows nothing about this ID.')}</Empty>
         </section>
       )}
-    </Grid>
+    </Split>
   );
 }

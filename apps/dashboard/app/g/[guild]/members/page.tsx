@@ -53,7 +53,6 @@ export default async function MembersPage({
       <PageHeader
         title={t('Member files')}
         page="members"
-        pole="south"
         badge={readOnly ? t('View only') : undefined}
       />
       <MembersView

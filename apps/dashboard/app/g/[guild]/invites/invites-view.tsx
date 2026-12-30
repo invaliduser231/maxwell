@@ -4,6 +4,7 @@ import type { InvitesConfig } from '@maxwell/core/modules/invites';
 import type { InviteSummary } from '@maxwell/core/stores/invites';
 import { type ReactNode, useEffect, useState, useTransition } from 'react';
 import { ChannelSelect, Seg, TextInput } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
@@ -71,43 +72,29 @@ function Stats({ summary, campaignJoins }: { summary: InviteSummary; campaignJoi
   const t = useT();
   const week = share(summary.stayed7, summary.eligible7);
   const month = share(summary.stayed30, summary.eligible30);
-  const quiet = summary.joins30 === 0 && summary.fake30 === 0;
   const items = [
     {
       label: t('Joins through invites, 30 days'),
       value: t.count(summary.joins30),
-      sub: campaignJoins > 0 ? t('{count} through campaigns', { count: campaignJoins }) : null,
+      note: campaignJoins > 0 ? t('{count} through campaigns', { count: campaignJoins }) : null,
     },
     {
       label: t('Still here after 7 days'),
-      value: `${week ?? 0}%`,
-      sub: summary.eligible7 > 0 ? t('Of {count} joins', { count: summary.eligible7 }) : null,
+      value: week === null ? null : `${week}%`,
+      note: summary.eligible7 > 0 ? t('Of {count} joins', { count: summary.eligible7 }) : null,
     },
     {
       label: t('Still here after 30 days'),
-      value: `${month ?? 0}%`,
-      sub: summary.eligible30 > 0 ? t('Of {count} joins', { count: summary.eligible30 }) : null,
+      value: month === null ? null : `${month}%`,
+      note: summary.eligible30 > 0 ? t('Of {count} joins', { count: summary.eligible30 }) : null,
     },
     {
       label: t('Fake joins, 30 days'),
       value: t.count(summary.fake30),
-      sub: t('Accounts under 1 day old'),
+      note: t('Accounts under 1 day old'),
     },
   ];
-  return (
-    <div
-      className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}
-    >
-      {items.map((item) => (
-        <div className="mx-stat" key={item.label}>
-          <span className="mx-stat-label">{item.label}</span>
-          <span className="mx-stat-value">{item.value}</span>
-          {item.sub ? <span className="mx-sub">{item.sub}</span> : null}
-        </div>
-      ))}
-    </div>
-  );
+  return <Figures items={items} />;
 }
 
 function since(t: Translator, from: string, to: number): string {
@@ -333,7 +320,7 @@ export function InvitesView({
                 <table className="mx-table">
                   <thead>
                     <tr>
-                      <th scope="col">{t('Invite')}</th>
+                      <th scope="col">{t('Invite code')}</th>
                       <th scope="col">{t('Campaign')}</th>
                       <th scope="col">{t('Joined')}</th>
                       <th scope="col">{t('After 7 days')}</th>

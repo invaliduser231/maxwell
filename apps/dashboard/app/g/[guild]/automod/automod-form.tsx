@@ -6,6 +6,7 @@ import type {
   AutomodMode,
   AutomodRuleKey,
 } from '@maxwell/core/modules/automod';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState, useTransition } from 'react';
 import {
@@ -24,6 +25,7 @@ import {
 import { useChannelName, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
+import { Split } from '@/components/split';
 import { type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
 import { Avatar, Empty, Field, Fields, Grid, Panel, PanelBody } from '@/components/ui';
@@ -74,7 +76,7 @@ type Tab = 'rules' | 'raid' | 'slowmode' | 'settings';
 
 const TABS: { value: Tab; label: Key }[] = [
   { value: 'rules', label: 'Rules' },
-  { value: 'raid', label: 'Raid shield' },
+  { value: 'raid', label: 'Lockdown' },
   { value: 'slowmode', label: 'Slowmode' },
   { value: 'settings', label: 'Settings' },
 ];
@@ -471,7 +473,6 @@ function RuleParams({
           </Pair>
           <ToggleRow
             title={t('Count role mentions')}
-            order
             checked={rules.mentions.countRoles}
             onChange={(countRoles) => set({ countRoles })}
           />
@@ -575,7 +576,6 @@ function RuleParams({
           </span>
           <ToggleRow
             title={t('Catch lookalike domains')}
-            order
             checked={rules.phishing.lookalikes}
             onChange={(lookalikes) => set({ lookalikes })}
           />
@@ -707,12 +707,14 @@ export function AutomodForm({
   gate,
   phishing,
   saved,
+  raidWatch,
 }: {
   hits: Record<string, number>;
   runs: DryRunView[];
   gate: GateView;
   phishing: PhishingListView | null;
   saved: AutomodConfig;
+  raidWatch: boolean;
 }) {
   const { guildId } = useGuild();
   const t = useT();
@@ -720,6 +722,7 @@ export function AutomodForm({
   const { value, update, readOnly } = useDraft<AutomodConfig>();
   const [tab, setTab] = useState<Tab>('rules');
   const [selected, setSelected] = useState<AutomodRuleKey>('spam');
+  const [opened, setOpened] = useState(false);
   const [results, setResults] = useState<Record<string, DryRunView>>(() =>
     Object.fromEntries(runs.map((run) => [run.ruleKey, run])),
   );
@@ -828,7 +831,7 @@ export function AutomodForm({
       <Tabs label="AutoMod" value={tab} options={translated(t, TABS)} onChange={setTab} />
 
       {tab === 'rules' ? (
-        <Grid>
+        <Split open={opened} onBack={() => setOpened(false)}>
           <Panel
             title={t('Rules')}
             span={7}
@@ -844,7 +847,7 @@ export function AutomodForm({
               const count = hits[entry.key] ?? 0;
               const current = entry.key === selected;
               return (
-                <div key={entry.key} className="mx-row">
+                <div key={entry.key} className="mx-row mx-rule-row">
                   <div className="mx-row-main">
                     <button
                       type="button"
@@ -852,19 +855,19 @@ export function AutomodForm({
                       aria-current={current ? 'true' : undefined}
                       onClick={() => {
                         setSelected(entry.key);
+                        setOpened(true);
                         setDryStatus(null);
                       }}
                     >
                       {t(entry.name)}
                     </button>
-                    <span className="mx-sub mx-ellipsis">{summary(t, entry.key, rules)}</span>
+                    <span className="mx-sub">
+                      {summary(t, entry.key, rules)}
+                      {mode === 'off' || count === 0
+                        ? null
+                        : `, ${t('{count} this week', { count })}`}
+                    </span>
                   </div>
-                  <span
-                    className="mx-sub"
-                    style={{ width: 92, textAlign: 'right', color: 'var(--mx-faint)' }}
-                  >
-                    {mode === 'off' || count === 0 ? null : t('{count} this week', { count })}
-                  </span>
                   <Seg
                     label={t('Mode for {name}', { name: t(entry.name) })}
                     value={mode}
@@ -907,7 +910,6 @@ export function AutomodForm({
               {rule.action === 'delete' ? null : (
                 <ToggleRow
                   title={t('Delete the message too')}
-                  order
                   checked={rule.deleteMessage}
                   onChange={(deleteMessage) => setRule(selected, { deleteMessage })}
                 />
@@ -927,7 +929,6 @@ export function AutomodForm({
               </Labelled>
               <ToggleRow
                 title={t('Ignore moderators')}
-                order
                 checked={rule.exemptMods}
                 onChange={(exemptMods) => setRule(selected, { exemptMods })}
               />
@@ -972,17 +973,16 @@ export function AutomodForm({
               setMode={(mode) => setRule(selected, { mode })}
             />
           ) : null}
-        </Grid>
+        </Split>
       ) : null}
 
       {tab === 'raid' ? (
         <Panel
-          title={t('Raid shield')}
+          title={t('Lockdown on a wave of joins')}
           id="shield"
           actions={
             <Switch
-              order
-              label={t('Raid shield')}
+              label={t('Lockdown on a wave of joins')}
               checked={raid.enabled}
               onChange={(enabled) => setRaid({ enabled })}
             />
@@ -1070,6 +1070,16 @@ export function AutomodForm({
               </Field>
             </Fields>
           </PanelBody>
+          {raid.enabled && raidWatch ? (
+            <div className="mx-row">
+              <span className="mx-row-main">
+                {t('Security also starts its raid mode on a wave of joins.')}
+              </span>
+              <Link className="mx-btn" href={`/g/${guildId}/security`}>
+                {t('Open Security')}
+              </Link>
+            </div>
+          ) : null}
         </Panel>
       ) : null}
 
@@ -1079,7 +1089,6 @@ export function AutomodForm({
           id="slowmode"
           actions={
             <Switch
-              order
               label={t('Adaptive slowmode')}
               checked={value.slowmode.enabled}
               onChange={(enabled) => setSlowmode({ enabled })}
@@ -1188,19 +1197,16 @@ export function AutomodForm({
             <PanelBody>
               <ToggleRow
                 title={t('Ignore bots and webhooks')}
-                order
                 checked={value.ignoreBots}
                 onChange={(ignoreBots) => update((previous) => ({ ...previous, ignoreBots }))}
               />
               <ToggleRow
                 title={t('Tell members why')}
-                order
                 checked={value.notifyMembers}
                 onChange={(notifyMembers) => update((previous) => ({ ...previous, notifyMembers }))}
               />
               <ToggleRow
                 title={t('Keep 7 days of messages for dry runs')}
-                order
                 checked={value.keepHistory}
                 onChange={(keepHistory) => update((previous) => ({ ...previous, keepHistory }))}
               />

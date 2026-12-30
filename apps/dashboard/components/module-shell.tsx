@@ -1,5 +1,6 @@
 'use client';
 
+import { type SetupGap, setupGap } from '@maxwell/core/modules/setup';
 import {
   createContext,
   type ReactNode,
@@ -13,7 +14,7 @@ import {
 } from 'react';
 import { saveModule, setModuleEnabled } from '@/lib/actions';
 import type { Key } from '@/lib/i18n';
-import { allPages, type PageInfo, POLE_COLOR, type Pole, pageByKey } from '@/lib/pages';
+import { allPages, type PageInfo, POLE_COLOR, pageByKey } from '@/lib/pages';
 import { useGuild } from './guild';
 import { useT } from './i18n';
 import { fingerprint, useRemote } from './live';
@@ -28,6 +29,13 @@ interface DraftContext {
   dirty: boolean;
   save: () => Promise<boolean>;
 }
+
+const gapText: Record<SetupGap, Key> = {
+  channel: 'Switched on, but no channel is picked yet.',
+  panel: 'Switched on, but there is no panel yet.',
+  rules: 'Switched on, but nothing is active yet.',
+  empty: 'Switched on, but nothing is set up yet.',
+};
 
 const Draft = createContext<DraftContext | null>(null);
 const ReadOnly = createContext(false);
@@ -69,7 +77,6 @@ function PageMark({ page }: { page: PageInfo }) {
 export function PageHeader({
   title,
   page,
-  pole = 'neutral',
   enabled,
   onToggle,
   toggleDisabled,
@@ -78,7 +85,6 @@ export function PageHeader({
 }: {
   title: string;
   page?: string;
-  pole?: Pole;
   enabled?: boolean;
   onToggle?: (next: boolean) => void;
   toggleDisabled?: boolean;
@@ -96,7 +102,7 @@ export function PageHeader({
         {enabled !== undefined && onToggle ? (
           <button
             type="button"
-            className={pole === 'south' ? 'mx-switch mx-order' : 'mx-switch'}
+            className="mx-switch"
             role="switch"
             aria-checked={enabled}
             aria-label={
@@ -178,7 +184,6 @@ export function useLeaveWarning(dirty: boolean): void {
 interface ShellProps {
   module: string;
   title: Key;
-  pole: Pole;
   initial: Record<string, unknown>;
   enabled: boolean;
   toggleable: boolean;
@@ -198,7 +203,6 @@ export function ModuleShell(props: ShellProps) {
 function Shell({
   module,
   title,
-  pole,
   initial,
   enabled,
   toggleable,
@@ -358,6 +362,8 @@ function Shell({
       }
     });
 
+  const gap = toggleable && on ? setupGap(module, value) : null;
+
   const context = useMemo(
     () => ({ value, update, readOnly: blocked, dirty, save: saveNow }),
     [value, update, blocked, dirty, saveNow],
@@ -380,7 +386,6 @@ function Shell({
         page={
           allPages.find((entry) => entry.module === module && entry.name === title)?.key ?? module
         }
-        pole={pole}
         enabled={toggleable ? on : undefined}
         onToggle={toggleable ? toggle : undefined}
         toggleDisabled={blocked || pending}
@@ -416,6 +421,7 @@ function Shell({
           {t('{name} is off. Nothing runs until you turn it on.', { name })}
         </Callout>
       ) : null}
+      {gap && !locked ? <Callout tone="warn">{t(gapText[gap])}</Callout> : null}
       {locked ? (
         <div className="mx-lock-wrap">
           <div aria-hidden="true" inert>

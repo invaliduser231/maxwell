@@ -192,7 +192,6 @@ function CommandList({
               </span>
             </button>
             <Switch
-              order
               checked={command.enabled}
               label={command.enabled ? t('{name} on', { name }) : t('{name} off', { name })}
               onChange={(enabled) => onToggle(command.id, enabled)}
@@ -544,7 +543,6 @@ function Editor({
         ) : null}
         {command.trigger === 'command' ? null : (
           <ToggleRow
-            order
             title={t('Case sensitive')}
             checked={command.caseSensitive}
             onChange={(caseSensitive) => onChange({ caseSensitive })}
@@ -560,13 +558,11 @@ function Editor({
         />
         <Fields>
           <ToggleRow
-            order
             title={t('Reply to the message')}
             checked={command.reply}
             onChange={(reply) => onChange({ reply })}
           />
           <ToggleRow
-            order
             title={t('Delete the trigger message')}
             checked={command.deleteTrigger}
             onChange={(deleteTrigger) => onChange({ deleteTrigger })}
@@ -587,7 +583,6 @@ function Editor({
               />
             ) : null}
             <Switch
-              order
               label={t('Send as embed')}
               checked={command.embed}
               onChange={(embed) => onChange({ embed })}

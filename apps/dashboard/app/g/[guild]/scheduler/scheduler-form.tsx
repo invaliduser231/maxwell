@@ -342,7 +342,6 @@ function MessageList({
               </span>
             </button>
             <Switch
-              order
               checked={message.enabled}
               label={
                 message.enabled ? t('{name} on', { name: title }) : t('{name} off', { name: title })
@@ -470,7 +469,6 @@ function MessageEditor({
           />
         </Field>
         <ToggleRow
-          order
           title={t('Send as embed')}
           checked={message.embed}
           onChange={(embed) => onChange({ embed })}
@@ -636,7 +634,6 @@ function Settings() {
     <Panel title={t('Settings')} span={5} id="scheduler-settings">
       <PanelBody>
         <ToggleRow
-          order
           title={t('Member reminders')}
           checked={value.reminders}
           onChange={(reminders) => set({ reminders })}

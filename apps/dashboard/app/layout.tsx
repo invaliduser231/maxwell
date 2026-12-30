@@ -4,6 +4,7 @@ import { I18nProvider } from '@/components/i18n';
 import { getLang, tableFor } from '@/lib/i18n/server';
 import './globals.css';
 import './theme.css';
+import './chart.css';
 
 const display = Space_Grotesk({
   subsets: ['latin'],

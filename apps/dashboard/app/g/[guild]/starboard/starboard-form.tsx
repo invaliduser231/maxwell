@@ -11,6 +11,7 @@ import {
   Switch,
 } from '@/components/controls';
 import { EmojiPicker } from '@/components/emoji-picker';
+import { Figures } from '@/components/figures';
 import { useChannelName } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { EmbedPreview, Markdown, MessagePreview } from '@/components/message-preview';
@@ -179,53 +180,56 @@ export function StarboardForm({
   ];
 
   const hasStats = summary.posts > 0 || summary.allStars > 0 || top.all.length > 0;
-  const recent = summary.posts > 0 || summary.delta !== 0;
 
   return (
     <>
       {hasStats ? (
-        <div
-          className={recent ? 'mx-panel' : 'mx-panel mx-stat-quiet'}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}
-        >
-          <div className="mx-stat">
-            <span className="mx-stat-label">{t('Starred in 30 days')}</span>
-            <span className="mx-stat-value">{t.count(summary.posts)}</span>
-            {summary.delta !== 0 ? (
-              <span className="mx-sub">
-                <span className={summary.delta > 0 ? 'mx-up' : 'mx-down'}>
-                  {summary.delta > 0 ? `+${t.count(summary.delta)}` : `-${t.count(-summary.delta)}`}
-                </span>{' '}
-                {t('vs the 30 days before')}
-              </span>
-            ) : null}
-          </div>
-          <div className="mx-stat">
-            <span className="mx-stat-label">{t('Stars given')}</span>
-            <span className="mx-stat-value">{t.count(summary.stars)}</span>
-            <span className="mx-sub">{t('{count} all time', { count: summary.allStars })}</span>
-          </div>
-          {summary.topChannel ? (
-            <div className="mx-stat">
-              <span className="mx-stat-label">{t('Top channel')}</span>
-              <span className="mx-stat-value mx-ellipsis">
-                {channelName(summary.topChannel.id)}
-              </span>
-              <span className="mx-sub">
-                {t('{n, plural, one {# post} other {# posts}}', { n: summary.topChannel.posts })}
-              </span>
-            </div>
-          ) : null}
-          {summary.topAuthor ? (
-            <div className="mx-stat">
-              <span className="mx-stat-label">{t('Most starred member')}</span>
-              <span className="mx-stat-value mx-ellipsis">{person(summary.topAuthor.id)}</span>
-              <span className="mx-sub">
-                {t('{n, plural, one {# post} other {# posts}}', { n: summary.topAuthor.posts })}
-              </span>
-            </div>
-          ) : null}
-        </div>
+        <Figures
+          items={[
+            {
+              label: t('Starred in 30 days'),
+              value: t.count(summary.posts),
+              note:
+                summary.delta !== 0 ? (
+                  <>
+                    <span className={summary.delta > 0 ? 'mx-up' : 'mx-down'}>
+                      {summary.delta > 0
+                        ? `+${t.count(summary.delta)}`
+                        : `-${t.count(-summary.delta)}`}
+                    </span>{' '}
+                    {t('vs the 30 days before')}
+                  </>
+                ) : null,
+            },
+            {
+              label: t('Stars given'),
+              value: t.count(summary.stars),
+              note: t('{count} all time', { count: summary.allStars }),
+            },
+            ...(summary.topChannel
+              ? [
+                  {
+                    label: t('Top channel'),
+                    value: channelName(summary.topChannel.id),
+                    note: t('{n, plural, one {# post} other {# posts}}', {
+                      n: summary.topChannel.posts,
+                    }),
+                  },
+                ]
+              : []),
+            ...(summary.topAuthor
+              ? [
+                  {
+                    label: t('Most starred member'),
+                    value: person(summary.topAuthor.id),
+                    note: t('{n, plural, one {# post} other {# posts}}', {
+                      n: summary.topAuthor.posts,
+                    }),
+                  },
+                ]
+              : []),
+          ]}
+        />
       ) : null}
 
       <Grid>

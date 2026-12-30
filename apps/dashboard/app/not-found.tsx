@@ -16,6 +16,7 @@ export default async function NotFound() {
         textAlign: 'center',
       }}
     >
+      <title>{`${t('Nothing here')} | Maxwell`}</title>
       <img src="/mascot/skeptical.svg" alt="" width={72} height={72} />
       <h1 className="mx-h1">{t('Nothing here')}</h1>
       <p className="mx-sub" style={{ margin: 0 }}>
