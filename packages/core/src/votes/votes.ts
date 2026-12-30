@@ -1,4 +1,5 @@
 import type { Sql } from '../db/sql.js';
+import { notifyLive } from '../live/live.js';
 import type { Logger } from '../log.js';
 
 export interface FluxerListOptions {
@@ -7,6 +8,8 @@ export interface FluxerListOptions {
   botId: string;
   timeoutMs?: number;
 }
+
+export const VOTED = 'voted';
 
 const VOTER_ID = /"fluxerId"\s*:\s*"?(\d+)"?/g;
 
@@ -17,12 +20,18 @@ export function extractVoterIds(body: string): string[] {
 export class FluxerList {
   constructor(private readonly options: FluxerListOptions) {}
 
-  private async request(path: string): Promise<Response> {
+  private async request(path: string, body?: unknown): Promise<Response> {
     const base = this.options.apiBase.replace(/\/+$/, '');
     const response = await fetch(
       `${base}/api/v1/bots/${encodeURIComponent(this.options.botId)}${path}`,
       {
-        headers: { authorization: `Bearer ${this.options.apiKey}`, accept: 'application/json' },
+        method: body === undefined ? 'GET' : 'POST',
+        headers: {
+          authorization: `Bearer ${this.options.apiKey}`,
+          accept: 'application/json',
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 10_000),
       },
     );
@@ -40,16 +49,42 @@ export class FluxerList {
     const body = (await response.json().catch(() => null)) as { voted?: unknown } | null;
     return body?.voted === true;
   }
+
+  async postServerCount(serverCount: number): Promise<void> {
+    await this.request('/stats', { serverCount });
+  }
+}
+
+const DAY = 24 * 60 * 60_000;
+const CHECK_GAP = 10_000;
+const CHECK_WINDOW = 10 * 60_000;
+const CHECKS_PER_USER = 4;
+const CHECKS_PER_DAY = 30;
+
+export class CheckBudget {
+  readonly #users = new Map<string, number[]>();
+  #all: number[] = [];
+
+  take(userId: string, now = Date.now()): boolean {
+    this.#all = this.#all.filter((at) => at > now - DAY);
+    if (this.#all.length >= CHECKS_PER_DAY) return false;
+    const recent = (this.#users.get(userId) ?? []).filter((at) => at > now - CHECK_WINDOW);
+    if (recent.length >= CHECKS_PER_USER) return false;
+    if (recent.some((at) => at > now - CHECK_GAP)) return false;
+    if (this.#users.size > 1_000) this.#users.clear();
+    this.#users.set(userId, [...recent, now]);
+    this.#all.push(now);
+    return true;
+  }
 }
 
 export class Votes {
-  readonly #recentChecks = new Map<string, number>();
+  readonly #budget = new CheckBudget();
 
   constructor(
     private readonly sql: Sql,
     private readonly api: FluxerList | null,
     private readonly log: Logger,
-    private readonly checkCooldownMs = 10 * 60_000,
   ) {}
 
   get enabled(): boolean {
@@ -64,10 +99,7 @@ export class Votes {
   async check(userId: string): Promise<boolean> {
     if (await this.hasVoted(userId)) return true;
     if (!this.api) return false;
-    const last = this.#recentChecks.get(userId) ?? 0;
-    if (Date.now() - last < this.checkCooldownMs) return false;
-    this.#recentChecks.set(userId, Date.now());
-    if (this.#recentChecks.size > 10_000) this.#recentChecks.clear();
+    if (!this.#budget.take(userId)) return false;
     try {
       if (!(await this.api.hasVoted(userId))) return false;
     } catch (error) {
@@ -80,11 +112,12 @@ export class Votes {
 
   async add(userIds: string[]): Promise<number> {
     if (userIds.length === 0) return 0;
-    const rows = await this.sql`
+    const rows = await this.sql<{ id: string }[]>`
       insert into voters (user_id) select unnest(${userIds}::bigint[])
       on conflict (user_id) do nothing
-      returning user_id
+      returning user_id::text as id
     `;
+    for (const row of rows) await notifyLive(this.sql, row.id, VOTED);
     return rows.length;
   }
 
