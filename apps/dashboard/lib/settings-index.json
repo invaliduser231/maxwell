@@ -4,10 +4,6 @@
     "label": "Who can open the dashboard"
   },
   {
-    "page": "access",
-    "label": "Access per module"
-  },
-  {
     "page": "audit",
     "label": "Search"
   },
@@ -85,7 +81,7 @@
   },
   {
     "page": "automod",
-    "label": "Raid shield"
+    "label": "Lockdown on a wave of joins"
   },
   {
     "page": "automod",
@@ -158,6 +154,10 @@
   {
     "page": "backups",
     "label": "Snapshots"
+  },
+  {
+    "page": "backups",
+    "label": "Settings"
   },
   {
     "page": "backups",
@@ -748,62 +748,6 @@
     "label": "Blog"
   },
   {
-    "page": "feeds",
-    "label": "The source is not a valid address or name."
-  },
-  {
-    "page": "feeds",
-    "label": "The address is not a public https address."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed does not exist anymore."
-  },
-  {
-    "page": "feeds",
-    "label": "The address does not return a feed."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed is larger than 2 MB."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed took too long to answer."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed could not be reached."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed is rate limiting requests."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed redirects too often."
-  },
-  {
-    "page": "feeds",
-    "label": "Twitch is not set up on this Maxwell."
-  },
-  {
-    "page": "feeds",
-    "label": "Twitch rejected the credentials."
-  },
-  {
-    "page": "feeds",
-    "label": "I could not post in the target channel."
-  },
-  {
-    "page": "feeds",
-    "label": "No target channel is set."
-  },
-  {
-    "page": "feeds",
-    "label": "The feed answered with an error."
-  },
-  {
     "page": "forms",
     "label": "Text"
   },
@@ -1214,18 +1158,6 @@
   {
     "page": "inbox",
     "label": "No action"
-  },
-  {
-    "page": "inbox",
-    "label": "The captcha could not be sent."
-  },
-  {
-    "page": "inbox",
-    "label": "Failed the captcha."
-  },
-  {
-    "page": "inbox",
-    "label": "Did not solve the captcha in time."
   },
   {
     "page": "insights",
@@ -1701,6 +1633,30 @@
   },
   {
     "page": "security",
+    "label": "Maxwell Shield"
+  },
+  {
+    "page": "security",
+    "label": "Take part in Maxwell Shield"
+  },
+  {
+    "page": "security",
+    "label": "Protection"
+  },
+  {
+    "page": "security",
+    "label": "Alerts"
+  },
+  {
+    "page": "security",
+    "label": "Log channel"
+  },
+  {
+    "page": "security",
+    "label": "Ping on raids and nukes"
+  },
+  {
+    "page": "security",
     "label": "Captcha"
   },
   {
@@ -1741,6 +1697,10 @@
   },
   {
     "page": "security",
+    "label": "Risk score"
+  },
+  {
+    "page": "security",
     "label": "Raids"
   },
   {
@@ -1777,50 +1737,6 @@
   },
   {
     "page": "security",
-    "label": "Honeypot"
-  },
-  {
-    "page": "security",
-    "label": "Trap spam bots"
-  },
-  {
-    "page": "security",
-    "label": "Trap role"
-  },
-  {
-    "page": "security",
-    "label": "What happens"
-  },
-  {
-    "page": "security",
-    "label": "Moderators can post there"
-  },
-  {
-    "page": "security",
-    "label": "Maxwell Shield"
-  },
-  {
-    "page": "security",
-    "label": "Take part in Maxwell Shield"
-  },
-  {
-    "page": "security",
-    "label": "Alerts"
-  },
-  {
-    "page": "security",
-    "label": "Log channel"
-  },
-  {
-    "page": "security",
-    "label": "Ping on raids and nukes"
-  },
-  {
-    "page": "security",
-    "label": "Risk score"
-  },
-  {
-    "page": "security",
     "label": "Nukes"
   },
   {
@@ -1842,6 +1758,26 @@
   {
     "page": "security",
     "label": "Restore from the last backup"
+  },
+  {
+    "page": "security",
+    "label": "Honeypot"
+  },
+  {
+    "page": "security",
+    "label": "Trap spam bots"
+  },
+  {
+    "page": "security",
+    "label": "Trap role"
+  },
+  {
+    "page": "security",
+    "label": "What happens"
+  },
+  {
+    "page": "security",
+    "label": "Moderators can post there"
   },
   {
     "page": "security",
@@ -1978,22 +1914,6 @@
   {
     "page": "tickets",
     "label": "New ticket"
-  },
-  {
-    "page": "tickets",
-    "label": "Tell us what you need. The team will be with you shortly."
-  },
-  {
-    "page": "tickets",
-    "label": "Tell us what happened and who was involved. Message links help."
-  },
-  {
-    "page": "tickets",
-    "label": "Tell us which decision you want reviewed and why."
-  },
-  {
-    "page": "tickets",
-    "label": "The team will be with you shortly."
   },
   {
     "page": "tickets",
@@ -2162,9 +2082,5 @@
   {
     "page": "welcome",
     "label": "Preview"
-  },
-  {
-    "page": "welcome",
-    "label": "Last 7 days"
   }
 ]

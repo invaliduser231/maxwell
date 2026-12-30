@@ -25,6 +25,7 @@ export const POLE_COLOR: Record<Pole, string> = {
 
 const icons: Record<string, string> = {
   overview: 'M44 44h30v30H44zM86 44h30v30H86zM44 86h30v30H44zM86 86h30v30H86z',
+  modules: 'M46 52h68M46 80h68M46 108h68M62 44v16M98 72v16M74 100v16',
   inbox: 'M40 86l14-36h52l14 36v28H40zM40 86h24l6 12h20l6-12h24',
   moderation: 'M80 36l38 14v28c0 25-17 42-38 48-21-6-38-23-38-48V50z',
   members: 'M80 40a18 18 0 1 0 0 36 18 18 0 1 0 0-36zM46 122c4-20 18-32 34-32s30 12 34 32',
@@ -85,7 +86,13 @@ function page(
 }
 
 export const pageGroups: PageGroup[] = [
-  { title: '', pages: [page('overview', 'Overview', 'neutral', null)] },
+  {
+    title: '',
+    pages: [
+      page('overview', 'Overview', 'neutral', null),
+      page('modules', 'Modules', 'neutral', null),
+    ],
+  },
   {
     title: 'Keeping order',
     pages: [

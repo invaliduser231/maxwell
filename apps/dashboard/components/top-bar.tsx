@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { AccountMenu } from './account-menu';
 import { Logo } from './ui';
 
@@ -6,10 +7,14 @@ export function TopBar({
   user,
   operator = false,
   overlay = false,
+  menu,
+  children,
 }: {
   user?: { name: string; avatarUrl: string } | null;
   operator?: boolean;
   overlay?: boolean;
+  menu?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <header
@@ -19,15 +24,14 @@ export function TopBar({
         ...(overlay ? { position: 'absolute', left: 0, right: 0, zIndex: 2 } : {}),
       }}
     >
-      <Link
-        href={user ? '/communities' : '/'}
-        style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}
-      >
-        <Logo />
-        <span style={{ fontFamily: 'var(--mx-display)', fontWeight: 700, fontSize: 17 }}>
-          Maxwell
-        </span>
-      </Link>
+      <div className="mx-topbar-start">
+        {menu}
+        <Link className="mx-wordmark" href={user ? '/communities' : '/'}>
+          <Logo />
+          <span>Maxwell</span>
+        </Link>
+      </div>
+      {children}
       <AccountMenu user={user ?? null} operator={operator} />
     </header>
   );

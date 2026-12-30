@@ -45,7 +45,7 @@ export function scanSettings(): SettingEntry[] {
     const page = parts.length > 1 ? parts[0] : null;
     if (!page) continue;
     for (const label of labels(readFileSync(file, 'utf8'))) {
-      if (!label || label.includes('{')) continue;
+      if (!label || label.includes('{') || label.endsWith('.')) continue;
       const key = `${page}\u0000${label}`;
       if (seen.has(key)) continue;
       seen.add(key);

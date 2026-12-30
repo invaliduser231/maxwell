@@ -5,10 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Translator } from '@/lib/i18n';
 import type { PageInfo } from '@/lib/pages';
-import { POLE_COLOR } from '@/lib/pages';
 import settings from '@/lib/settings-index.json';
 import { useT } from './i18n';
-import { ModuleIcon } from './ui';
+import { Glyph, LockIcon } from './ui';
 
 interface Hit {
   page: PageInfo;
@@ -19,6 +18,9 @@ interface Hit {
 
 const LIMIT = 40;
 const FIND_TIMEOUT = 5_000;
+const SETTLE = 250;
+
+const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 function fold(text: string): string {
   return text
@@ -94,13 +96,30 @@ function reveal(text: string): () => void {
     window.setTimeout(() => target.classList.remove('mx-found'), 2_400);
     return true;
   };
+  let stopped = false;
+  const search = async () => {
+    await pause(SETTLE);
+    if (stopped || show()) return;
+    const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const first = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+    for (const tab of tabs) {
+      if (stopped) return;
+      if (tab === first) continue;
+      tab.click();
+      await pause(SETTLE);
+      if (show()) return;
+    }
+    first?.click();
+  };
   if (show()) return () => {};
   observer = new MutationObserver(() => {
     show();
   });
   observer.observe(root, { childList: true, subtree: true });
+  void search();
   const timer = window.setTimeout(() => observer?.disconnect(), FIND_TIMEOUT);
   return () => {
+    stopped = true;
     observer?.disconnect();
     window.clearTimeout(timer);
   };
@@ -127,11 +146,13 @@ export function SettingsSearch({
   pages,
   query,
   setQuery,
+  voted,
 }: {
   base: string;
   pages: PageInfo[];
   query: string;
   setQuery: (next: string) => void;
+  voted: boolean;
 }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
@@ -188,7 +209,6 @@ export function SettingsSearch({
             <Link
               key={`${hit.page.key}:${hit.label ?? ''}`}
               className="mx-nav-item"
-              style={{ '--pole': POLE_COLOR[hit.page.pole] } as React.CSSProperties}
               href={href(hit.page)}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -196,11 +216,12 @@ export function SettingsSearch({
                 open(hit);
               }}
             >
-              <ModuleIcon d={hit.page.icon} fill="var(--pole)" size={22} />
+              <Glyph d={hit.page.icon} />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span>{hit.text}</span>
                 {hit.label ? <span className="mx-sub">{t(hit.page.name)}</span> : null}
               </span>
+              {hit.page.locked && !voted ? <LockIcon label={t('Locked until you vote')} /> : null}
             </Link>
           ))}
         </div>
