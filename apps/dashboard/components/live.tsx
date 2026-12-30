@@ -21,7 +21,7 @@ const EVERYWHERE = new Set(['general', 'prefix', 'structure']);
 
 function pageModules(pathname: string, guildId: string): Set<string> | 'all' | null {
   const base = `/g/${guildId}`;
-  if (pathname === base) return 'all';
+  if (pathname === base || pathname === `${base}/modules`) return 'all';
   const key = pathname.slice(base.length + 1).split('/')[0] ?? '';
   if (key === 'audit') return null;
   const module = pageByKey(key)?.module;
@@ -71,6 +71,10 @@ export function LiveProvider({ guildId, children }: { guildId: string; children:
 
     const deliver = (modules: string[]) => {
       for (const listener of listeners.current) listener(modules);
+      if (modules.includes('voted')) {
+        refresh();
+        return;
+      }
       const wanted = pageModules(path.current, guildId);
       if (!wanted) return;
       const relevant =

@@ -1,3 +1,4 @@
+import { VOTED } from '@maxwell/core';
 import { canSee, guildAccess, levelOf } from '@/lib/access';
 import { liveHub } from '@/lib/live';
 
@@ -32,12 +33,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ guil
         const shown = modules.filter(visible);
         if (shown.length > 0) send(`data: ${JSON.stringify(shown)}\n\n`);
       });
+      const unsubscribeVote = liveHub().subscribe(access.user.id, (kinds) => {
+        if (kinds.includes(VOTED)) send(`data: ${JSON.stringify([VOTED])}\n\n`);
+      });
       const heartbeat = setInterval(() => send(': ping\n\n'), HEARTBEAT_MS);
       const lifetime = setTimeout(() => stop(), LIFETIME_MS);
       stop = () => {
         clearInterval(heartbeat);
         clearTimeout(lifetime);
         unsubscribe();
+        unsubscribeVote();
         try {
           controller.close();
         } catch {}

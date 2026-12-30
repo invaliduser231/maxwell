@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { checkVote } from '@/lib/actions';
 import { lockedCount } from '@/lib/pages';
 import { useGuild } from './guild';
@@ -14,6 +14,12 @@ function VoteButtons() {
   const router = useRouter();
   const [label, setLabel] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  useEffect(() => {
+    if (!label) return;
+    const timer = setTimeout(() => setLabel(null), 5_000);
+    return () => clearTimeout(timer);
+  }, [label]);
 
   const check = () =>
     start(async () => {
