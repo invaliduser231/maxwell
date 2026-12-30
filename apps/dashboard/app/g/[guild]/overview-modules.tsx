@@ -97,7 +97,7 @@ export function ModuleList({ groups }: { groups: TileGroup[] }) {
               return (
                 <li key={tile.key} className={on ? 'mx-module' : 'mx-module mx-module-off'}>
                   <Link className="mx-pick" href={`/g/${guildId}/${tile.key}`}>
-                    <Glyph d={tile.icon} size={20} />
+                    <Glyph name={tile.icon} size={22} />
                     <span className="mx-module-name">
                       <span className="mx-ellipsis">{tile.name}</span>
                       {note ? <span className="mx-module-note">{note}</span> : null}

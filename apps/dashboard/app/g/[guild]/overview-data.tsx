@@ -223,33 +223,61 @@ export const moduleOverview = cache(
   },
 );
 
-export interface DailyActivity {
-  kind: 'messages' | 'joins';
-  days: string[];
-  values: number[];
+export interface DayNumbers {
+  day: string;
+  messages: number;
+  joins: number;
+  leaves: number;
+  cases: number;
+  hits: number;
 }
 
-export async function dailyActivity(guildId: string, span = 30): Promise<DailyActivity> {
+export async function dailyNumbers(guildId: string, span = 30): Promise<DayNumbers[]> {
   const { sql } = db();
-  const rows = await safe(
+  return safe(
     async () => [
-      ...(await sql<{ day: string; messages: number; joins: number }[]>`
+      ...(await sql<DayNumbers[]>`
         with days as (
           select generate_series(current_date - ${span - 1}::int, current_date, '1 day')::date as day
+        ),
+        messages as (
+          select hour::date as day, sum(messages) as n from insights_messages
+          where guild_id = ${guildId} and hour >= current_date - ${span - 1}::int group by 1
+        ),
+        joins as (
+          select joined_at::date as day, count(*) as n from member_joins
+          where guild_id = ${guildId} and joined_at >= current_date - ${span - 1}::int group by 1
+        ),
+        leaves as (
+          select left_at::date as day, count(*) as n from member_joins
+          where guild_id = ${guildId} and left_at >= current_date - ${span - 1}::int group by 1
+        ),
+        cases as (
+          select created_at::date as day, count(*) as n from moderation_cases
+          where guild_id = ${guildId} and voided_at is null
+            and created_at >= current_date - ${span - 1}::int group by 1
+        ),
+        hits as (
+          select created_at::date as day, count(*) as n from automod_hits
+          where guild_id = ${guildId} and created_at >= current_date - ${span - 1}::int group by 1
         )
         select to_char(days.day, 'YYYY-MM-DD') as day,
-          coalesce((select sum(messages) from insights_messages
-            where guild_id = ${guildId} and hour >= days.day and hour < days.day + 1), 0)::int as messages,
-          (select count(*) from member_joins
-            where guild_id = ${guildId} and joined_at >= days.day and joined_at < days.day + 1)::int as joins
+          coalesce(messages.n, 0)::int as messages,
+          coalesce(joins.n, 0)::int as joins,
+          coalesce(leaves.n, 0)::int as leaves,
+          coalesce(cases.n, 0)::int as cases,
+          coalesce(hits.n, 0)::int as hits
         from days
+          left join messages using (day)
+          left join joins using (day)
+          left join leaves using (day)
+          left join cases using (day)
+          left join hits using (day)
         order by days.day
       `),
     ],
     [],
   );
-  const kind = rows.some((row) => row.messages > 0) ? 'messages' : 'joins';
-  return { kind, days: rows.map((row) => row.day), values: rows.map((row) => row[kind]) };
 }
 
 export async function inviteQuality(guildId: string, limit = 5) {

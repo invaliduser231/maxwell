@@ -126,7 +126,7 @@ export function Chart({
   height = HEIGHT,
 }: {
   label: string;
-  kind?: 'line' | 'bars';
+  kind?: 'line' | 'bars' | 'grouped';
   times: string[];
   series: Series[];
   unit?: Unit;
@@ -137,13 +137,14 @@ export function Chart({
   const zone = useZone();
   const plot = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
-  const bars = kind === 'bars';
+  const bars = kind !== 'line';
+  const stacked = kind === 'bars';
   const count = times.length;
   const all = series.flatMap((entry) => entry.values.filter((value) => value !== null));
   const totals = times.map((_, index) =>
     series.reduce((sum, entry) => sum + (entry.values[index] ?? 0), 0),
   );
-  const top = Math.max(0, limit?.value ?? 0, ...(bars ? totals : all));
+  const top = Math.max(0, limit?.value ?? 0, ...(stacked ? totals : all));
   const bottom = bars || limit || all.length === 0 ? 0 : Math.min(...all);
   const { min, max, ticks } = scale(top, bottom, unit);
   const y = (value: number) => ((value - min) / (max - min)) * 100;
@@ -212,16 +213,20 @@ export function Chart({
             times.map((at, index) => (
               <div
                 key={at}
-                className="mx-chart-band"
+                className={stacked ? 'mx-chart-band' : 'mx-chart-band mx-chart-side'}
                 data-active={shown === index || undefined}
                 style={{ left: `${(index / count) * 100}%`, width: `${100 / count}%` }}
               >
                 {series.map((entry) => {
                   const value = entry.values[index] ?? 0;
-                  return value > 0 ? (
+                  return value > 0 || !stacked ? (
                     <span
                       key={entry.name}
-                      style={{ height: `${y(value)}%`, background: entry.color }}
+                      style={{
+                        height: `${y(value)}%`,
+                        background: entry.color,
+                        visibility: value > 0 ? undefined : 'hidden',
+                      }}
                     />
                   ) : null;
                 })}

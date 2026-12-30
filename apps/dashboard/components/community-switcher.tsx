@@ -30,7 +30,13 @@ function tint(id: string): string {
   return tints[Number(BigInt(id) % BigInt(tints.length))] ?? '#3A3A6E';
 }
 
-function GuildIcon({ community, size }: { community: SwitcherCommunity; size: number }) {
+export function GuildIcon({
+  community,
+  size,
+}: {
+  community: Pick<SwitcherCommunity, 'id' | 'name' | 'iconUrl'>;
+  size: number;
+}) {
   if (community.iconUrl) {
     return (
       <img

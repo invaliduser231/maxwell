@@ -20,8 +20,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 16px 14px;
-  --mx-gutter: 58px;
+  padding: 10px var(--mx-pad) 16px;
+  --mx-gutter: 48px;
 }
 .mx-chart-legend {
   display: flex;
@@ -100,8 +100,8 @@
   gap: 2px;
 }
 .mx-chart-band > span {
-  width: calc(100% - 2px);
-  max-width: 24px;
+  width: calc(100% - 4px);
+  max-width: 14px;
   min-height: 2px;
 }
 .mx-chart-band > span:last-child {
@@ -167,11 +167,24 @@
   position: absolute;
   white-space: nowrap;
 }
-.mx-chart-band[data-active] > span {
-  filter: brightness(1.15);
-}
 @media (max-width: 720px) {
   .mx-chart-axis > span:nth-child(even) {
     display: none;
   }
+}
+.mx-chart-side {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.mx-chart-side > span,
+.mx-chart-side > span:last-child {
+  flex: 0 1 8px;
+  width: auto;
+  max-width: calc(50% - 3px);
+  border-radius: 3px 3px 0 0;
+}
+.mx-chart-band[data-active] > span {
+  filter: brightness(1.15);
 }

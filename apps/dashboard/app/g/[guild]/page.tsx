@@ -2,10 +2,11 @@ import { canUndo, catalog, generalConfig } from '@maxwell/core';
 import { levelsConfig } from '@maxwell/core/modules/levels';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BLUE, Chart } from '@/components/chart';
-import { Figures } from '@/components/figures';
+import { BLUE, Chart, ORANGE } from '@/components/chart';
+import { GuildIcon } from '@/components/community-switcher';
+import { Figures, type Trend } from '@/components/figures';
 import { PageHeader } from '@/components/module-shell';
-import { Empty, Panel } from '@/components/ui';
+import { Empty, Glyph, Panel } from '@/components/ui';
 import { canSee, levelOf, requirePage, voteBlocked } from '@/lib/access';
 import { db } from '@/lib/db';
 import { botPermissions, inviteUrl, PERMISSION } from '@/lib/fluxer';
@@ -18,7 +19,8 @@ import { ago, clock, inSentence, since, waited } from '@/lib/time';
 import { moduleName } from './audit/data';
 import { RecentChanges } from './overview-changes';
 import {
-  dailyActivity,
+  type DayNumbers,
+  dailyNumbers,
   inviteQuality,
   moduleOverview,
   waiting,
@@ -43,27 +45,40 @@ interface StatItem {
   delta: number | null;
   percent?: boolean;
   goodWhenDown?: boolean;
+  spark: number[];
 }
 
 interface AttentionItem {
   key: string;
   title: string;
   detail: string;
-  action: string;
+  icon: string;
   href: string;
 }
 
-function Trend({ item, t }: { item: StatItem; t: Translator }) {
-  if (item.delta === null || (item.raw === 0 && item.delta === 0)) return null;
-  if (item.delta === 0) return <span className="mx-sub">{t('Same as last week')}</span>;
+function trendOf(item: StatItem, t: Translator): Trend | null {
+  if (!item.delta) return null;
   const up = item.delta > 0;
-  const good = item.goodWhenDown ? !up : up;
-  const text = `${up ? '+' : ''}${t.count(item.delta)}${item.percent ? '%' : ''}`;
-  return (
-    <span className="mx-sub">
-      <span className={good ? 'mx-up' : 'mx-down'}>{text}</span> {t('vs last week')}
-    </span>
-  );
+  return {
+    text: `${up ? '+' : ''}${t.count(item.delta)}${item.percent ? '%' : ''}`,
+    up,
+    good: item.goodWhenDown ? !up : up,
+  };
+}
+
+function noteOf(item: StatItem, t: Translator): string | null {
+  if (item.delta === null || (item.raw === 0 && item.delta === 0)) return null;
+  return item.delta === 0 ? t('Same as last week') : t('vs last week');
+}
+
+const toggleable = new Set(catalog.filter((entry) => entry.toggleable).map((entry) => entry.key));
+
+function memberCurve(days: DayNumbers[]): number[] {
+  let total = 0;
+  return days.map((day) => {
+    total += day.joins - day.leaves;
+    return total;
+  });
 }
 
 function clip(text: string, max = 140): string {
@@ -102,18 +117,19 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
     .filter((definition) => access.admin || levelOf(access, definition.key) !== 'none')
     .map((definition) => definition.key);
 
-  const [general, week, wait, modules, activity, entries, invites, granted, levels] =
-    await Promise.all([
+  const [general, week, wait, modules, days, entries, invites, granted, levels] = await Promise.all(
+    [
       db().modules.get(guild, 'general', generalConfig),
       weekNumbers(guild),
       waiting(guild),
       moduleOverview(guild),
-      dailyActivity(guild),
+      dailyNumbers(guild),
       db().audit.list(guild, { limit: 5, modules: access.admin ? undefined : visibleModules }),
       sees('invites') ? inviteQuality(guild, 5) : Promise.resolve([]),
       botPermissions(guild),
       db().modules.get(guild, 'levels', levelsConfig),
-    ]);
+    ],
+  );
   const timezone = general.timezone;
   const now = new Date();
   const nowIso = now.toISOString();
@@ -123,6 +139,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
   ]);
   const nameOf = (module: string) => t.raw(moduleName(module));
 
+  const recent = days.slice(-15, -1);
   const stats: StatItem[] = [];
   if (access.guild.memberCount !== null) {
     stats.push({
@@ -130,6 +147,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
       value: t.count(access.guild.memberCount),
       raw: access.guild.memberCount,
       delta: week.joins - week.leaves,
+      spark: memberCurve(recent),
     });
   }
   if (week.messages !== null) {
@@ -141,6 +159,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         ? Math.round(((week.messages - week.messagesBefore) / week.messagesBefore) * 100)
         : null,
       percent: true,
+      spark: recent.map((day) => day.messages),
     });
   }
   stats.push({
@@ -148,6 +167,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
     value: t.count(week.joins),
     raw: week.joins,
     delta: week.joins - week.joinsBefore,
+    spark: recent.map((day) => day.joins),
   });
   if (week.cases !== null && week.casesBefore !== null && sees('moderation')) {
     stats.push({
@@ -156,6 +176,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
       raw: week.cases,
       delta: week.cases - week.casesBefore,
       goodWhenDown: true,
+      spark: recent.map((day) => day.cases),
     });
   }
   if (week.hits !== null && week.hitsBefore !== null && sees('automod')) {
@@ -165,6 +186,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
       raw: week.hits,
       delta: week.hits - week.hitsBefore,
       goodWhenDown: true,
+      spark: recent.map((day) => day.hits),
     });
   }
 
@@ -193,7 +215,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         missing.length <= 2
           ? t('Needed for {modules}', { modules: t.list(modules) })
           : t('{names}, needed for {modules}', { names, modules: t.list(modules) }),
-      action: t('Fix'),
+      icon: 'general',
       href: inviteUrl(guild) ?? href('general'),
     });
   }
@@ -209,7 +231,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
             when: since(t, Date.parse(nowIso) - wait.flags.oldest.getTime()),
           })
         : t('Flagged by the escalation ladder'),
-      action: t('Review'),
+      icon: 'moderation',
       href: href('moderation'),
     });
   }
@@ -239,7 +261,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
             })
           : t('Lockdown is on'),
       detail: parts.join(', ') || t('Raid shield'),
-      action: t('Review'),
+      icon: 'automod',
       href: href('automod'),
     });
   }
@@ -256,7 +278,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         wait.tickets.unclaimed > 0
           ? t('{oldest}, {count} unclaimed', { oldest, count: wait.tickets.unclaimed })
           : oldest,
-      action: t('View'),
+      icon: 'tickets',
       href: href('tickets'),
     });
   }
@@ -271,7 +293,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         detail: t('Newest {when}', {
           when: inSentence(t, ago(t, form.newest.toISOString(), nowIso, timezone)),
         }),
-        action: t('Review'),
+        icon: 'forms',
         href: href('forms'),
       });
     }
@@ -285,7 +307,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         { n: job.count, module: nameOf(job.module) },
       ),
       detail: clip(job.error),
-      action: t('View'),
+      icon: job.module,
       href: href(job.module),
     });
   }
@@ -306,7 +328,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
         { n: unfinished.length },
       ),
       detail: t.list(unfinished.map((page) => t(page.name))),
-      action: t('Set up'),
+      icon: 'modules',
       href: href(lone ? lone.key : 'modules'),
     });
   }
@@ -327,7 +349,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
   });
 
   const switchable = allPages.filter(
-    (page) => page.module === page.key && modules.has(page.key) && sees(page.key),
+    (page) => page.module === page.key && toggleable.has(page.key) && sees(page.key),
   );
   const running = switchable.filter((page) => modules.get(page.key)?.enabled).length;
   if (access.admin && running < 5) {
@@ -335,67 +357,62 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
       key: 'modules',
       title: t('{on} of {total} modules are on', { on: running, total: switchable.length }),
       detail: t('Welcome, Logs and AutoMod are a good start.'),
-      action: t('Choose modules'),
+      icon: 'modules',
       href: href('modules'),
     });
   }
 
   const showInvites = sees('invites') && invites.length > 0;
   const showChanges = changes.length > 0;
-  const showActivity = activity.values.some((value) => value > 0);
+  const talked = days.some((day) => day.messages > 0);
+  const moved = days.slice(-14).some((day) => day.joins > 0 || day.leaves > 0);
+  const times = days.map((day) => day.day);
+  const fortnight = days.slice(-14);
+  const flow = moved ? (
+    <Panel title={t('Joins and leaves, 14 days')} span={12} id="overview-flow">
+      <Chart
+        label={t('Joins and leaves, 14 days')}
+        kind="grouped"
+        height={talked ? 170 : 240}
+        times={fortnight.map((day) => day.day)}
+        series={[
+          { name: t('Joins'), color: BLUE, values: fortnight.map((day) => day.joins) },
+          { name: t('Leaves'), color: ORANGE, values: fortnight.map((day) => day.leaves) },
+        ]}
+      />
+    </Panel>
+  ) : null;
 
   return (
     <>
-      <PageHeader title={access.guild.name} page="overview" />
+      <PageHeader
+        title={access.guild.name}
+        page="overview"
+        mark={
+          <GuildIcon
+            community={{ id: guild, name: access.guild.name, iconUrl: access.guild.iconUrl }}
+            size={40}
+          />
+        }
+      />
 
       <Figures
         label={t('Key numbers')}
         items={stats.map((item) => ({
           label: item.label,
           value: item.value,
-          note: <Trend item={item} t={t} />,
+          trend: trendOf(item, t),
+          note: noteOf(item, t),
+          spark: item.spark,
         }))}
       />
 
-      <div className={showActivity || showInvites ? 'mx-overview' : undefined}>
-        <div className="mx-stack" style={{ gap: 18 }}>
-          <Panel
-            title={t('Needs attention')}
-            span={12}
-            id="overview-attention"
-            actions={
-              attention.length > 0 ? (
-                <span className="mx-sub">
-                  {t('{n, plural, one {# item} other {# items}}', { n: attention.length })}
-                </span>
-              ) : null
-            }
-          >
-            {attention.length === 0 ? (
-              <Empty mood="happy">{t('Nothing needs you right now.')}</Empty>
-            ) : null}
-            {attention.map((item) => (
-              <div key={item.key} className="mx-row">
-                <div className="mx-row-main">
-                  <span className="mx-row-title">{item.title}</span>
-                  <span className="mx-sub">{item.detail}</span>
-                </div>
-                <Link className="mx-btn" href={item.href}>
-                  {item.action}
-                </Link>
-              </div>
-            ))}
-          </Panel>
-
-          {showChanges ? (
-            <RecentChanges rows={changes} now={nowIso} auditLink={sees('audit')} span={12} />
-          ) : null}
-        </div>
-        {showActivity || showInvites ? (
+      <div className={talked || moved || showInvites ? 'mx-overview' : undefined}>
+        {talked || moved || showInvites ? (
           <div>
-            {showActivity ? (
+            {talked ? (
               <Panel
-                title={activity.kind === 'messages' ? t('Messages, 30 days') : t('Joins, 30 days')}
+                title={t('Messages, 30 days')}
                 span={12}
                 id="overview-activity"
                 actions={
@@ -407,83 +424,134 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
                 }
               >
                 <Chart
-                  label={
-                    activity.kind === 'messages' ? t('Messages, 30 days') : t('Joins, 30 days')
-                  }
+                  label={t('Messages, 30 days')}
                   kind="bars"
-                  height={150}
-                  times={activity.days}
+                  height={250}
+                  times={times}
                   series={[
-                    {
-                      name: activity.kind === 'messages' ? t('Messages') : t('Joins'),
-                      color: BLUE,
-                      values: activity.values,
-                    },
+                    { name: t('Messages'), color: BLUE, values: days.map((day) => day.messages) },
                   ]}
                 />
               </Panel>
-            ) : null}
-            {showInvites ? (
-              <Panel
-                title={t('Invites that keep people')}
-                span={12}
-                id="overview-invites"
-                actions={
-                  <Link className="mx-btn mx-btn-ghost" href={href('invites')}>
-                    {t('All invites')}
-                  </Link>
-                }
-              >
-                <div className="mx-scroll">
-                  <table className="mx-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t('Invite code')}</th>
-                        <th scope="col">{t('Joined')}</th>
-                        <th scope="col">{t('Stayed 7 days')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {invites.map((invite) => {
-                        const score = quality(invite.stayed7, invite.eligible7);
-                        const owner = invite.vanity
-                          ? t('vanity')
-                          : invite.inviterId
-                            ? personOf(known, invite.inviterId).name
-                            : null;
-                        return (
-                          <tr key={invite.code}>
-                            <td>
-                              <span className="mx-mono">{invite.code}</span>
-                              {owner ? <span className="mx-sub"> {owner}</span> : null}
-                            </td>
-                            <td>{t.count(invite.joins)}</td>
-                            <td>
-                              {score ? (
-                                <div className="mx-inline" style={{ flexWrap: 'nowrap' }}>
-                                  <div className="mx-bar" style={{ flex: 1, minWidth: 60 }}>
-                                    <span
-                                      style={{ width: `${score.pct}%`, background: score.color }}
-                                    />
-                                  </div>
-                                  <span style={{ width: 36, textAlign: 'right' }}>
-                                    {score.pct}%
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="mx-sub">{t('Too new')}</span>
-                              )}
-                            </td>
+            ) : (
+              flow
+            )}
+            {(talked && flow) || showInvites ? (
+              <div className="mx-overview-pair">
+                {talked ? flow : null}
+                {showInvites ? (
+                  <Panel
+                    title={t('Invites that keep people')}
+                    span={12}
+                    id="overview-invites"
+                    actions={
+                      <Link className="mx-btn mx-btn-ghost" href={href('invites')}>
+                        {t('All invites')}
+                      </Link>
+                    }
+                  >
+                    <div className="mx-scroll">
+                      <table className="mx-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t('Invite code')}</th>
+                            <th scope="col">{t('Joined')}</th>
+                            <th scope="col">{t('Stayed 7 days')}</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </Panel>
+                        </thead>
+                        <tbody>
+                          {invites.map((invite) => {
+                            const score = quality(invite.stayed7, invite.eligible7);
+                            const owner = invite.vanity
+                              ? t('vanity')
+                              : invite.inviterId
+                                ? personOf(known, invite.inviterId).name
+                                : null;
+                            return (
+                              <tr key={invite.code}>
+                                <td>
+                                  <span className="mx-mono">{invite.code}</span>
+                                  {owner ? <span className="mx-sub"> {owner}</span> : null}
+                                </td>
+                                <td>{t.count(invite.joins)}</td>
+                                <td>
+                                  {score ? (
+                                    <div className="mx-inline" style={{ flexWrap: 'nowrap' }}>
+                                      <div className="mx-bar" style={{ flex: 1, minWidth: 60 }}>
+                                        <span
+                                          style={{
+                                            width: `${score.pct}%`,
+                                            background: score.color,
+                                          }}
+                                        />
+                                      </div>
+                                      <span style={{ width: 36, textAlign: 'right' }}>
+                                        {score.pct}%
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="mx-sub">{t('Too new')}</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Panel>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}
+        <div className="mx-overview-lists">
+          <Panel
+            title={t('Needs attention')}
+            span={12}
+            id="overview-attention"
+            actions={
+              attention.length > 0 ? (
+                <span className="mx-nav-count">{t.count(attention.length)}</span>
+              ) : null
+            }
+          >
+            {attention.length === 0 ? (
+              <Empty mood="happy">{t('Nothing needs you right now.')}</Empty>
+            ) : null}
+            {attention.map((item) => (
+              <Link key={item.key} className="mx-todo" href={item.href}>
+                <span className="mx-todo-icon">
+                  <Glyph name={item.icon} size={22} />
+                </span>
+                <span className="mx-row-main">
+                  <span className="mx-row-title">{item.title}</span>
+                  <span className="mx-sub">{item.detail}</span>
+                </span>
+                <svg
+                  className="mx-todo-go"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M9 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </Link>
+            ))}
+          </Panel>
+
+          {showChanges ? (
+            <RecentChanges rows={changes} now={nowIso} auditLink={sees('audit')} span={12} />
+          ) : null}
+        </div>
       </div>
     </>
   );
