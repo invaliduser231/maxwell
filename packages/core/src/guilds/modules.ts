@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import type { Actor, AuditStore } from '../audit/store.js';
 import type { Sql } from '../db/sql.js';
 import { moduleByKey } from '../modules/catalog.js';
+import { hasDefaultTexts, localizeConfig } from '../modules/default-texts.js';
+import { generalConfig, type Language } from '../modules/general.js';
 
 export const CONFIG_CHANNEL = 'maxwell_config';
 
@@ -27,8 +29,22 @@ export class ModuleStore {
 
   async get<T extends z.ZodType>(guildId: string, key: string, schema: T): Promise<z.output<T>> {
     const { config } = await this.state(guildId, key);
+    return this.read(guildId, key, schema, config);
+  }
+
+  async read<T extends z.ZodType>(
+    guildId: string,
+    key: string,
+    schema: T,
+    config: unknown,
+  ): Promise<z.output<T>> {
     const parsed = schema.safeParse(config);
-    return parsed.success ? parsed.data : schema.parse({});
+    const value = parsed.success ? parsed.data : schema.parse({});
+    return hasDefaultTexts(key) ? localizeConfig(key, value, await this.language(guildId)) : value;
+  }
+
+  async language(guildId: string): Promise<Language> {
+    return (await this.get(guildId, 'general', generalConfig)).language;
   }
 
   async isEnabled(guildId: string, key: string): Promise<boolean> {
