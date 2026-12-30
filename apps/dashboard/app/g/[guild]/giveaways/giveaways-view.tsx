@@ -10,6 +10,7 @@ import {
   NumberInput,
   RoleSelect,
   Seg,
+  Tabs,
   TextArea,
   TextInput,
   ToggleRow,
@@ -22,7 +23,7 @@ import { EmbedPreview, MessagePreview } from '@/components/message-preview';
 import { useDraft } from '@/components/module-shell';
 import { failed, type Status, StatusText, sorted } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Field, Fields, Grid, Panel, PanelBody, roleColor } from '@/components/ui';
+import { Column, Field, Fields, Grid, Panel, PanelBody, roleColor } from '@/components/ui';
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
 import { DAY, duration, fullDate, relative } from '@/lib/time';
@@ -134,7 +135,7 @@ function ActivePanel({ active, now }: { active: Active[]; now: number }) {
       }
     >
       <div className="mx-scroll">
-        <table className="mx-table">
+        <table className="mx-table mx-table-stack">
           <thead>
             <tr>
               <th scope="col">{t('Prize')}</th>
@@ -170,15 +171,15 @@ function ActivePanel({ active, now }: { active: Active[]; now: number }) {
                       </span>
                     ) : null}
                   </td>
-                  <td>{channelName(item.channelId)}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={t('Channel')}>{channelName(item.channelId)}</td>
+                  <td data-label={t('Ends')} style={{ whiteSpace: 'nowrap' }}>
                     {scheduled
                       ? t('starts {when}', { when: relative(t, item.startsAt, now) })
                       : relative(t, item.endsAt, now)}
                   </td>
-                  <td>{t.count(item.entries)}</td>
-                  <td>{item.winners}</td>
-                  <td>
+                  <td data-label={t('Entries')}>{t.count(item.entries)}</td>
+                  <td data-label={t('Winners')}>{item.winners}</td>
+                  <td data-label={t('Requirements')}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                       {requirements.length === 0 ? (
                         <span className="mx-sub">{t('None')}</span>
@@ -851,20 +852,38 @@ export function GiveawaysView({
   }));
   const setForm = (patch: Partial<Draft>) => setFormState((current) => ({ ...current, ...patch }));
 
+  const t = useT();
+  const [tab, setTab] = useState<'list' | 'settings'>('list');
+
   return (
     <>
-      {active.length > 0 ? <ActivePanel active={active} now={now} /> : null}
-      <Grid>
-        <NewGiveaway form={form} setForm={setForm} now={now} />
-        <div
-          className="mx-s5"
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mx-gap)' }}
-        >
-          <PreviewPanel form={form} host={host} />
-          {history.length > 0 ? <HistoryPanel history={history} now={now} /> : null}
-          <SettingsPanel />
-        </div>
-      </Grid>
+      <Tabs
+        label={t('Giveaways')}
+        value={tab}
+        options={[
+          { value: 'list', label: t('Giveaways') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'settings' ? (
+        <Grid>
+          <Column span={8}>
+            <SettingsPanel />
+          </Column>
+        </Grid>
+      ) : (
+        <>
+          {active.length > 0 ? <ActivePanel active={active} now={now} /> : null}
+          <Grid>
+            <NewGiveaway form={form} setForm={setForm} now={now} />
+            <Column span={5}>
+              <PreviewPanel form={form} host={host} />
+              {history.length > 0 ? <HistoryPanel history={history} now={now} /> : null}
+            </Column>
+          </Grid>
+        </>
+      )}
     </>
   );
 }

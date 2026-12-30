@@ -934,3 +934,13 @@ input[type="color"]::-webkit-color-swatch {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.mx-panel > .mx-panel-body:first-child {
+  padding-top: var(--mx-pad);
+}
+.mx-panel-body > .mx-btn {
+  align-self: flex-start;
+}
+.mx-row-main,
+.mx-toggle-row > .mx-row-main .mx-sub {
+  overflow-wrap: anywhere;
+}

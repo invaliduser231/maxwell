@@ -351,11 +351,13 @@ export function GeneralForm({
         <Panel title={t('Reset')} span={12}>
           <DangerRow
             label={t('Reset all settings')}
+            action={t('Reset')}
             sub={t('Levels, currency, cases and backups stay')}
             run={() => resetSettings(guildId)}
           />
           <DangerRow
             label={t('Remove Maxwell')}
+            action={t('Remove')}
             sub={t('Maxwell leaves {guild}', { guild: guildName })}
             run={() => removeMaxwell(guildId)}
           />

@@ -556,7 +556,7 @@ function Reminders({
         </Empty>
       ) : (
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Member')}</th>
@@ -577,13 +577,18 @@ function Reminders({
                       {t.raw(reminder.name)}
                     </span>
                   </td>
-                  <td style={{ maxWidth: 280, overflowWrap: 'anywhere' }}>
+                  <td
+                    data-label={t('Reminder')}
+                    style={{ maxWidth: 280, overflowWrap: 'anywhere' }}
+                  >
                     <span className="mx-mono mx-muted">#{reminder.number}</span> {reminder.content}
                   </td>
-                  <td className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={t('Due')} className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
                     {dayTime(t, reminder.dueAt, now, tz)}
                   </td>
-                  <td className="mx-muted">{dm ? 'DM' : channelName(reminder.channelId)}</td>
+                  <td data-label={t('Where')} className="mx-muted">
+                    {dm ? 'DM' : channelName(reminder.channelId)}
+                  </td>
                   <td style={{ textAlign: 'right' }}>
                     {readOnly ? null : (
                       <TwoStep

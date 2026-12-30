@@ -53,6 +53,7 @@ export default async function SupportTranscript({
     admin: false,
     userId: user.id,
     voteUrl: null,
+    locale: 'en-US',
     timezone: 'UTC',
     timezones: [],
   };

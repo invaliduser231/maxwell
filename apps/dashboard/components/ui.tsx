@@ -51,15 +51,17 @@ export function Field({
   label,
   hint,
   aside,
+  wide = false,
   children,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   aside?: ReactNode;
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <label className="mx-field">
+    <label className={wide ? 'mx-field mx-field-wide' : 'mx-field'}>
       <span
         className="mx-label"
         style={aside ? { display: 'flex', justifyContent: 'space-between' } : undefined}

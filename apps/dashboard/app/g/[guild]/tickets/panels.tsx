@@ -131,25 +131,6 @@ export function channelPreview(template: string, panelName: string, user: string
   return cleanName(filled) || 'ticket-0219';
 }
 
-function EnvelopeIcon() {
-  const t = useT();
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-label={t('Envelope')} role="img">
-      <rect
-        x="3"
-        y="5"
-        width="18"
-        height="14"
-        rx="2.5"
-        fill="none"
-        stroke="#C9CCD2"
-        strokeWidth="2"
-      />
-      <path d="M4 7l8 6 8-6" fill="none" stroke="#C9CCD2" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function LockIcon() {
   const t = useT();
   return (
@@ -169,8 +150,7 @@ function emojiMarkup(emoji: string): string {
 const DEFAULT_EMOJI = '📩';
 
 function EmojiMark({ emoji }: { emoji: string }) {
-  if (!emoji.trim()) return <EnvelopeIcon />;
-  return <Markdown text={emojiMarkup(emoji)} as="span" />;
+  return <Markdown text={emojiMarkup(emoji.trim() || DEFAULT_EMOJI)} as="span" />;
 }
 
 function PanelList({
@@ -381,7 +361,7 @@ function PanelSetup({
               color="#F26B3A"
               title={panel.title || panel.name}
               description={description}
-              vars={{ emoji: emojiMarkup(panel.emoji || DEFAULT_EMOJI) }}
+              vars={{ emoji: emojiMarkup(panel.emoji.trim() || DEFAULT_EMOJI) }}
             />
             <div style={{ display: 'flex', gap: 6 }}>
               <span className="mx-chip">

@@ -681,7 +681,7 @@ function TimeRoles({ holders }: { holders: Record<string, number> }) {
     <Grid>
       <Panel title={t('Steps')} id="r-time" actions={picker}>
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('After')}</th>
@@ -708,10 +708,10 @@ function TimeRoles({ holders }: { holders: Record<string, number> }) {
                         onChange={(days) => setStep(index, { days })}
                       />
                     </td>
-                    <td>
+                    <td data-label={t('Role')}>
                       <Chip color={roleColor(role?.color ?? 0)}>{name}</Chip>
                     </td>
-                    <td>{t.count(holders[step.roleId] ?? 0)}</td>
+                    <td data-label={t('Members now')}>{t.count(holders[step.roleId] ?? 0)}</td>
                     <td style={{ width: 48, textAlign: 'right' }}>
                       {readOnly ? null : (
                         <RemoveButton
@@ -784,7 +784,7 @@ function ActivityRoles({ active }: { active: Record<string, number> }) {
     <Grid>
       <Panel title={t('Rules')} id="r-activity" actions={picker}>
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Role')}</th>
@@ -805,7 +805,7 @@ function ActivityRoles({ active }: { active: Record<string, number> }) {
                     <td>
                       <Chip color={roleColor(role?.color ?? 0)}>{name}</Chip>
                     </td>
-                    <td style={{ width: 180 }}>
+                    <td data-label={t('Messages')} style={{ width: 180 }}>
                       <NumberInput
                         label={t('Messages for {name}', { name })}
                         value={rule.messages}
@@ -814,7 +814,7 @@ function ActivityRoles({ active }: { active: Record<string, number> }) {
                         onChange={(messages) => setRule(index, { messages })}
                       />
                     </td>
-                    <td style={{ width: 180 }}>
+                    <td data-label={t('Within')} style={{ width: 180 }}>
                       <NumberInput
                         label={t('Days for {name}', { name })}
                         value={rule.days}
@@ -824,7 +824,7 @@ function ActivityRoles({ active }: { active: Record<string, number> }) {
                         onChange={(days) => setRule(index, { days })}
                       />
                     </td>
-                    <td>{t.count(active[rule.roleId] ?? 0)}</td>
+                    <td data-label={t('Members now')}>{t.count(active[rule.roleId] ?? 0)}</td>
                     <td style={{ width: 48, textAlign: 'right' }}>
                       {readOnly ? null : (
                         <RemoveButton

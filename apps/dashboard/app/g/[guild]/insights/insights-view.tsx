@@ -9,7 +9,7 @@ import { ChannelType, useChannelName, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
 import { type Status, StatusText } from '@/components/status-text';
-import { Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
+import { Column, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
 
@@ -194,7 +194,12 @@ function Stats({
           item.trend && !quiet && !/^\+?0%?$/.test(item.trend.text)
             ? { text: item.trend.text, up: !item.trend.text.startsWith('-'), good: item.trend.good }
             : null,
-        note: item.trend && !quiet ? t('vs previous') : item.note,
+        note:
+          item.trend && !quiet
+            ? /^\+?0%?$/.test(item.trend.text)
+              ? t('Same as before')
+              : t('vs previous')
+            : item.note,
       }))}
     />
   );
@@ -513,7 +518,7 @@ function RetentionTable({ rows }: { rows: Retention[] }) {
         <Empty>{t('No tracked joins yet.')}</Empty>
       ) : (
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Invite code')}</th>
@@ -528,15 +533,17 @@ function RetentionTable({ rows }: { rows: Retention[] }) {
               {rows.map((row) => (
                 <tr key={row.code ?? 'unknown'}>
                   <td className="mx-mono">{row.code ?? t('Unknown')}</td>
-                  <td>{row.inviter ?? <span className="mx-muted">{t('Nobody')}</span>}</td>
-                  <td>{t.count(row.joins)}</td>
-                  <td>
+                  <td data-label={t('Created by')}>
+                    {row.inviter ?? <span className="mx-muted">{t('Nobody')}</span>}
+                  </td>
+                  <td data-label={t('Joined')}>{t.count(row.joins)}</td>
+                  <td data-label={t('After 7 days')}>
                     <Rate part={row.stayed7} whole={row.eligible7} />
                   </td>
-                  <td>
+                  <td data-label={t('After 30 days')}>
                     <Rate part={row.stayed30} whole={row.eligible30} />
                   </td>
-                  <td>
+                  <td data-label={t('Still active')}>
                     <Rate part={row.active30} whole={row.eligible30} />
                   </td>
                 </tr>
@@ -736,8 +743,10 @@ export function InsightsView({
       />
       {tab === 'settings' ? (
         <Grid>
-          <Digest timezone={timezone} />
-          <Settings />
+          <Column span={8}>
+            <Digest timezone={timezone} />
+            <Settings />
+          </Column>
         </Grid>
       ) : (
         <>

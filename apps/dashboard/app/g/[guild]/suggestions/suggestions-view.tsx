@@ -3,14 +3,14 @@
 import type { SuggestionStatus, SuggestionsConfig } from '@maxwell/core/modules/suggestions';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { ChannelSelect, Seg, Switch, TextInput } from '@/components/controls';
+import { ChannelSelect, Seg, Switch, Tabs, TextInput } from '@/components/controls';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { useChannelName, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { EmbedPreview, Markdown, MessagePreview } from '@/components/message-preview';
 import { useDraft } from '@/components/module-shell';
 import { failed, StatusText } from '@/components/status-text';
-import { Empty, Field, Grid, Panel, PanelBody } from '@/components/ui';
+import { Column, Empty, Field, Grid, Panel, PanelBody } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
 import { ago, inSentence } from '@/lib/time';
 import { loadMore, setStatus } from './actions';
@@ -253,7 +253,7 @@ function Board({
   return (
     <Panel
       title={t('Board')}
-      span={8}
+      span={12}
       actions={
         total === 0 && !status ? null : (
           <>
@@ -432,16 +432,43 @@ export function SuggestionsView({
   preview: Item | null;
   now: number;
 }) {
+  const t = useT();
+  const { value } = useDraft<SuggestionsConfig>();
+  const [tab, setTab] = useState<'list' | 'settings'>(value.channelId ? 'list' : 'settings');
   return (
-    <Grid>
-      <Board status={status} sort={sort} initial={initial} more={more} counts={counts} now={now} />
-      <div
-        className="mx-s4"
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mx-gap)' }}
-      >
-        <SettingsPanel />
-        {preview ? <PreviewPanel preview={preview} /> : null}
-      </div>
-    </Grid>
+    <>
+      <Tabs
+        label={t('Suggestions')}
+        value={tab}
+        options={[
+          { value: 'list', label: t('Suggestions') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      <Grid>
+        {tab === 'list' ? (
+          <Board
+            status={status}
+            sort={sort}
+            initial={initial}
+            more={more}
+            counts={counts}
+            now={now}
+          />
+        ) : (
+          <>
+            <Column span={7}>
+              <SettingsPanel />
+            </Column>
+            {preview ? (
+              <Column span={5}>
+                <PreviewPanel preview={preview} />
+              </Column>
+            ) : null}
+          </>
+        )}
+      </Grid>
+    </>
   );
 }

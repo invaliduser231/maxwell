@@ -650,7 +650,7 @@ function DryRunPanel({
         <Empty mood="happy">{t('Nothing would have been caught.')}</Empty>
       ) : (
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Member')}</th>
@@ -666,8 +666,11 @@ function DryRunPanel({
                     {sample.name}{' '}
                     {sample.byMod ? <span className="mx-sub">{t('Moderator')}</span> : null}
                   </td>
-                  <td className="mx-muted">{channelName(sample.channelId)}</td>
+                  <td data-label={t('Channel')} className="mx-muted">
+                    {channelName(sample.channelId)}
+                  </td>
                   <td
+                    data-label={t('Message')}
                     className="mx-mono"
                     title={sample.content}
                     style={{
@@ -679,7 +682,7 @@ function DryRunPanel({
                   >
                     {sample.content}
                   </td>
-                  <td className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={t('When')} className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
                     {dayTime(t, sample.createdAt, now, timezone)}
                   </td>
                 </tr>

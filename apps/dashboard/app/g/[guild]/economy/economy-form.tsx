@@ -571,7 +571,7 @@ function ShopPanels({
         }
       >
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Item')}</th>
@@ -591,12 +591,15 @@ function ShopPanels({
                     {entry.name}
                     {entry.enabled ? null : <span className="mx-sub"> ({t('hidden')})</span>}
                   </td>
-                  <td>
+                  <td data-label={t('Type')}>
                     <span className="mx-chip">{t(kindNames[entry.kind])}</span>
                   </td>
-                  <td className="mx-mono">{`${t.count(entry.price)} ${symbol}`}</td>
-                  <td>{left(entry)}</td>
-                  <td>{t.count(sold[entry.id] ?? 0)}</td>
+                  <td
+                    data-label={t('Price')}
+                    className="mx-mono"
+                  >{`${t.count(entry.price)} ${symbol}`}</td>
+                  <td data-label={t('Stock')}>{left(entry)}</td>
+                  <td data-label={t('Sold')}>{t.count(sold[entry.id] ?? 0)}</td>
                   <td style={{ textAlign: 'right' }}>
                     <button
                       type="button"
@@ -960,6 +963,7 @@ export function EconomyForm({
               <Panel title={t('Reset')} span={12} id="reset">
                 <DangerRow
                   label={t('Reset all balances')}
+                  action={t('Reset')}
                   sub={t('Every wallet goes to 0. You can undo it from the audit log for 7 days.')}
                   done={t('Done. Maxwell is on it.')}
                   run={() => runAction(guildId, 'economy', 'reset')}

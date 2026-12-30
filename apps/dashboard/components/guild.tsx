@@ -33,6 +33,7 @@ export interface GuildData {
   admin: boolean;
   userId: string;
   voteUrl: string | null;
+  locale: string;
   timezone: string;
   timezones: string[];
 }

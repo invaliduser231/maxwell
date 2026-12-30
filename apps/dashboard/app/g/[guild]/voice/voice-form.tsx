@@ -340,7 +340,7 @@ export function VoiceForm({
           <Empty mood="sleeping">{t('Nobody is in a room right now.')}</Empty>
         ) : (
           <div className="mx-scroll">
-            <table className="mx-table">
+            <table className="mx-table mx-table-stack">
               <thead>
                 <tr>
                   <th scope="col">{t('Room')}</th>
@@ -354,10 +354,12 @@ export function VoiceForm({
                 {rooms.map((room) => (
                   <tr key={room.channelId}>
                     <td>{nameOf(room.channelId)}</td>
-                    <td>{t.raw(room.owner)}</td>
-                    <td>{room.members}</td>
-                    <td className="mx-muted">{room.openFor}</td>
-                    <td>
+                    <td data-label={t('Owner')}>{t.raw(room.owner)}</td>
+                    <td data-label={t('Members')}>{room.members}</td>
+                    <td data-label={t('Open for')} className="mx-muted">
+                      {room.openFor}
+                    </td>
+                    <td data-label={t('State')}>
                       <Chip>{room.locked ? t('Locked') : t('Open')}</Chip>
                     </td>
                   </tr>

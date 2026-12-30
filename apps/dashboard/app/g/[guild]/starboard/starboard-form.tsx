@@ -9,6 +9,7 @@ import {
   Seg,
   Select,
   Switch,
+  Tabs,
 } from '@/components/controls';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { Figures } from '@/components/figures';
@@ -166,6 +167,7 @@ export function StarboardForm({
   const t = useT();
   const { value, set } = useDraft<StarboardConfig>();
   const channelName = useChannelName();
+  const [tab, setTab] = useState<'posts' | 'settings'>(value.channelId ? 'posts' : 'settings');
   const [period, setPeriod] = useState<Period>('month');
   const list = top[period];
   const sample = top.month[0] ?? top.all[0] ?? null;
@@ -183,98 +185,61 @@ export function StarboardForm({
 
   return (
     <>
-      {hasStats ? (
-        <Figures
-          items={[
-            {
-              label: t('Starred in 30 days'),
-              value: t.count(summary.posts),
-              trend:
-                summary.delta !== 0
-                  ? {
-                      text: `${summary.delta > 0 ? '+' : ''}${t.count(summary.delta)}`,
-                      up: summary.delta > 0,
-                      good: summary.delta > 0,
-                    }
-                  : null,
-              note: summary.delta !== 0 ? t('vs the 30 days before') : null,
-            },
-            {
-              label: t('Stars given'),
-              value: t.count(summary.stars),
-              note: t('{count} all time', { count: summary.allStars }),
-            },
-            ...(summary.topChannel
-              ? [
-                  {
-                    label: t('Top channel'),
-                    value: channelName(summary.topChannel.id),
-                    note: t('{n, plural, one {# post} other {# posts}}', {
-                      n: summary.topChannel.posts,
-                    }),
-                  },
-                ]
-              : []),
-            ...(summary.topAuthor
-              ? [
-                  {
-                    label: t('Most starred member'),
-                    value: person(summary.topAuthor.id),
-                    note: t('{n, plural, one {# post} other {# posts}}', {
-                      n: summary.topAuthor.posts,
-                    }),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ) : null}
-
-      <Grid>
-        <Panel title={t('Settings')} span={5} id="sb-set">
-          <PanelBody>
-            <Fields>
-              <Field label={t('Channel')}>
-                <ChannelSelect
-                  value={value.channelId}
-                  onChange={(channelId) => set({ channelId })}
+      <Tabs
+        label={t('Starboard')}
+        value={tab}
+        options={[
+          { value: 'posts', label: t('Top posts') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'settings' ? (
+        <Grid>
+          <Panel title={t('Settings')} span={7} id="sb-set">
+            <PanelBody>
+              <Fields>
+                <Field label={t('Channel')}>
+                  <ChannelSelect
+                    value={value.channelId}
+                    onChange={(channelId) => set({ channelId })}
+                  />
+                </Field>
+                <Reaction />
+                <Field label={t('Stars needed')}>
+                  <NumberInput
+                    value={value.threshold}
+                    min={1}
+                    max={100}
+                    onChange={(threshold) => set({ threshold })}
+                  />
+                </Field>
+              </Fields>
+            </PanelBody>
+            {toggles.map((toggle) => (
+              <Row key={toggle.key} title={toggle.label}>
+                <Switch
+                  label={toggle.label}
+                  checked={value[toggle.key] === true}
+                  onChange={(next) => set({ [toggle.key]: next })}
                 />
-              </Field>
-              <Reaction />
-              <Field label={t('Stars needed')}>
-                <NumberInput
-                  value={value.threshold}
-                  min={1}
-                  max={100}
-                  onChange={(threshold) => set({ threshold })}
+              </Row>
+            ))}
+            <div className="mx-panel-body" style={{ borderTop: '1px solid var(--mx-line)' }}>
+              <div className="mx-field">
+                <span className="mx-label">{t('Ignored channels')}</span>
+                <ChannelMulti
+                  value={value.ignoredChannelIds}
+                  onChange={(ignoredChannelIds) => set({ ignoredChannelIds })}
                 />
-              </Field>
-            </Fields>
-          </PanelBody>
-          {toggles.map((toggle) => (
-            <Row key={toggle.key} title={toggle.label}>
-              <Switch
-                label={toggle.label}
-                checked={value[toggle.key] === true}
-                onChange={(next) => set({ [toggle.key]: next })}
-              />
-            </Row>
-          ))}
-          <div className="mx-panel-body" style={{ borderTop: '1px solid var(--mx-line)' }}>
-            <div className="mx-field">
-              <span className="mx-label">{t('Ignored channels')}</span>
-              <ChannelMulti
-                value={value.ignoredChannelIds}
-                onChange={(ignoredChannelIds) => set({ ignoredChannelIds })}
-              />
+              </div>
             </div>
-          </div>
-        </Panel>
+          </Panel>
 
-        <div className="mx-s7 mx-stack" style={{ gap: 'var(--mx-gap)', minWidth: 0 }}>
           <Panel
             title={t('Preview')}
             id="sb-prev"
+            span={5}
             actions={
               <span className="mx-sub">
                 {value.channelId ? channelName(value.channelId) : t('No channel')}
@@ -285,6 +250,55 @@ export function StarboardForm({
               <Preview post={sample} author={sampleAuthor} />
             </PanelBody>
           </Panel>
+        </Grid>
+      ) : (
+        <>
+          {hasStats ? (
+            <Figures
+              items={[
+                {
+                  label: t('Starred in 30 days'),
+                  value: t.count(summary.posts),
+                  trend:
+                    summary.delta !== 0
+                      ? {
+                          text: `${summary.delta > 0 ? '+' : ''}${t.count(summary.delta)}`,
+                          up: summary.delta > 0,
+                          good: summary.delta > 0,
+                        }
+                      : null,
+                  note: summary.delta !== 0 ? t('vs the 30 days before') : null,
+                },
+                {
+                  label: t('Stars given'),
+                  value: t.count(summary.stars),
+                  note: t('{count} all time', { count: summary.allStars }),
+                },
+                ...(summary.topChannel
+                  ? [
+                      {
+                        label: t('Top channel'),
+                        value: channelName(summary.topChannel.id),
+                        note: t('{n, plural, one {# post} other {# posts}}', {
+                          n: summary.topChannel.posts,
+                        }),
+                      },
+                    ]
+                  : []),
+                ...(summary.topAuthor
+                  ? [
+                      {
+                        label: t('Most starred member'),
+                        value: person(summary.topAuthor.id),
+                        note: t('{n, plural, one {# post} other {# posts}}', {
+                          n: summary.topAuthor.posts,
+                        }),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          ) : null}
 
           <Panel
             title={t('Top posts')}
@@ -347,8 +361,8 @@ export function StarboardForm({
               })
             )}
           </Panel>
-        </div>
-      </Grid>
+        </>
+      )}
     </>
   );
 }

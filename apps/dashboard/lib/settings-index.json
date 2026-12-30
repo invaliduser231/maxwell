@@ -1209,19 +1209,19 @@
   },
   {
     "page": "invites",
-    "label": "Invites"
-  },
-  {
-    "page": "invites",
-    "label": "Top inviters"
-  },
-  {
-    "page": "invites",
     "label": "Settings"
   },
   {
     "page": "invites",
     "label": "Join log"
+  },
+  {
+    "page": "invites",
+    "label": "Invites"
+  },
+  {
+    "page": "invites",
+    "label": "Top inviters"
   },
   {
     "page": "levels",

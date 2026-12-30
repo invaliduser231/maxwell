@@ -1,4 +1,4 @@
-import { generalConfig } from '@maxwell/core';
+import { generalConfig, type Language } from '@maxwell/core';
 import type { Metadata } from 'next';
 import { GuildProvider } from '@/components/guild';
 import { LiveProvider } from '@/components/live';
@@ -13,6 +13,8 @@ import { isOperator } from '@/lib/operator';
 import { pageGroups } from '@/lib/pages';
 import { inboxCounts } from './inbox/data';
 import { moduleOverview } from './overview-data';
+
+const botLocales: Record<Language, string> = { en: 'en-US', de: 'de-DE', es: 'es-ES' };
 
 export async function generateMetadata({
   params,
@@ -69,6 +71,7 @@ export default async function GuildLayout({
         admin: access.admin,
         userId: access.user.id,
         voteUrl,
+        locale: botLocales[general.language],
         timezone: general.timezone,
         timezones: Intl.supportedValuesOf('timeZone'),
       }}

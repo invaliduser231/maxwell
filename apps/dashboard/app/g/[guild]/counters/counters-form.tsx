@@ -86,7 +86,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 export function CountersForm() {
   const t = useT();
   const { value, update, readOnly } = useDraft<CountersConfig>();
-  const { channels, timezone } = useGuild();
+  const { channels, locale, timezone } = useGuild();
   const channelOptions = useChannelOptions(KINDS);
   const available = channelOptions.filter(
     (option) => !value.counters.some((item) => item.channelId === option.value),
@@ -147,7 +147,7 @@ export function CountersForm() {
     <Grid>
       <Panel title={t('Counters')} id="c-list" actions={picker}>
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Channel')}</th>
@@ -163,11 +163,11 @@ export function CountersForm() {
               {value.counters.map((item, index) => {
                 const channel = channels.find((entry) => entry.id === item.channelId);
                 const name = channel?.name ?? t('Deleted channel');
-                const preview = counterName(item, { ...sample, today }) ?? '';
+                const preview = counterName(item, { ...sample, today }, locale) ?? '';
                 return (
                   <tr key={item.channelId}>
                     <td>{name}</td>
-                    <td style={{ minWidth: 180 }}>
+                    <td data-label={t('Counts')} style={{ minWidth: 180 }}>
                       <div className="mx-stack">
                         <Select
                           label={t('What {name} counts', { name })}
@@ -198,7 +198,7 @@ export function CountersForm() {
                         ) : null}
                       </div>
                     </td>
-                    <td style={{ minWidth: 200 }}>
+                    <td data-label={t('Name')} style={{ minWidth: 200 }}>
                       <TextInput
                         label={t('Name of {name}', { name })}
                         value={item.template}
@@ -206,7 +206,9 @@ export function CountersForm() {
                         onChange={(template) => setItem(index, { ...item, template })}
                       />
                     </td>
-                    <td className="mx-sub">{preview}</td>
+                    <td data-label={t('Preview')} className="mx-sub">
+                      {preview}
+                    </td>
                     <td style={{ width: 48, textAlign: 'right' }}>
                       {readOnly ? null : (
                         <RemoveButton

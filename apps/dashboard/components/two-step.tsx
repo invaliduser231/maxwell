@@ -56,11 +56,13 @@ export function TwoStep({
 
 export function DangerRow({
   label,
+  action,
   sub,
   done,
   run,
 }: {
   label: string;
+  action: string;
   sub: string;
   done?: string;
   run: () => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -72,7 +74,8 @@ export function DangerRow({
   return (
     <Row title={label} sub={note ?? sub}>
       <TwoStep
-        label={label}
+        label={action}
+        ariaLabel={label}
         danger
         disabled={pending || readOnly}
         run={() =>

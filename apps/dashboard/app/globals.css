@@ -1870,3 +1870,60 @@ a.mx-popover-item:hover {
 .mx-tile .mx-glyph {
   color: var(--tile);
 }
+
+@media (max-width: 720px) {
+  .mx-table-stack,
+  .mx-table-stack tbody {
+    display: block;
+  }
+  .mx-table-stack thead {
+    display: none;
+  }
+  .mx-table-stack tr {
+    display: block;
+    padding: 12px var(--mx-pad);
+    border-top: 1px solid var(--mx-line);
+  }
+  .mx-table.mx-table-stack tr td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 30px;
+    padding: 2px 0;
+    border: 0;
+    text-align: right;
+  }
+  .mx-table.mx-table-stack tr td:first-child {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding-bottom: 6px;
+    text-align: left;
+  }
+  .mx-table.mx-table-stack tr td:last-child:not([data-label]) {
+    justify-content: flex-end;
+  }
+  .mx-table.mx-table-stack tr td:empty {
+    display: none;
+  }
+  .mx-table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--mx-muted);
+  }
+  .mx-table-stack td[data-label] > .mx-input,
+  .mx-table-stack td[data-label] > .mx-stack,
+  .mx-table-stack td[data-label] > .mx-listbox-button,
+  .mx-table-stack td[data-label] > .mx-suffixed {
+    flex: 0 1 220px;
+    width: 220px;
+  }
+  .mx-table-stack td br {
+    display: none;
+  }
+}

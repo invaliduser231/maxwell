@@ -344,7 +344,7 @@ function Sources({
       }
     >
       <div className="mx-scroll">
-        <table className="mx-table">
+        <table className="mx-table mx-table-stack">
           <thead>
             <tr>
               <th scope="col">{t('Source')}</th>
@@ -383,8 +383,10 @@ function Sources({
                       </span>
                     </button>
                   </td>
-                  <td className="mx-mono">{channelName(feed.channelId) || t('None')}</td>
-                  <td>
+                  <td data-label={t('Channel')} className="mx-mono">
+                    {channelName(feed.channelId) || t('None')}
+                  </td>
+                  <td data-label={t('Last post')}>
                     <span className={last.bad ? 'mx-down' : 'mx-muted'}>{last.text}</span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
@@ -681,7 +683,7 @@ function Recent({ posts, feeds, now }: { posts: PostView[]; feeds: FeedSource[];
   return (
     <Panel title={t('Recent posts')} span={12} id="feeds-recent">
       <div className="mx-scroll">
-        <table className="mx-table">
+        <table className="mx-table mx-table-stack">
           <thead>
             <tr>
               <th scope="col">{t('Post')}</th>
@@ -705,9 +707,17 @@ function Recent({ posts, feeds, now }: { posts: PostView[]; feeds: FeedSource[];
                       post.title
                     )}
                   </td>
-                  <td>{feed ? feedLabel(t, feed) : t('Removed source')}</td>
-                  <td className="mx-mono">{channelName(post.channelId)}</td>
-                  <td className="mx-muted" style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={t('Source')}>
+                    {feed ? feedLabel(t, feed) : t('Removed source')}
+                  </td>
+                  <td data-label={t('Channel')} className="mx-mono">
+                    {channelName(post.channelId)}
+                  </td>
+                  <td
+                    data-label={t('Posted')}
+                    className="mx-muted"
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
                     {ago(t, post.postedAt, now)}
                   </td>
                 </tr>

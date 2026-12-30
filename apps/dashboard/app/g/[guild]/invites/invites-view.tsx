@@ -3,13 +3,13 @@
 import type { InvitesConfig } from '@maxwell/core/modules/invites';
 import type { InviteSummary } from '@maxwell/core/stores/invites';
 import { type ReactNode, useEffect, useState, useTransition } from 'react';
-import { ChannelSelect, Seg, TextInput } from '@/components/controls';
+import { ChannelSelect, Seg, Tabs, TextInput } from '@/components/controls';
 import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
 import { failed, StatusText } from '@/components/status-text';
-import { Avatar, Empty, Field, Panel, PanelBody } from '@/components/ui';
+import { Avatar, Empty, Field, Grid, Panel, PanelBody } from '@/components/ui';
 import type { Key, Translator } from '@/lib/i18n';
 import type { Person } from '@/lib/people';
 import { since as timeAgo } from '@/lib/time';
@@ -276,6 +276,7 @@ export function InvitesView({
 }) {
   const t = useT();
   const { value, set } = useDraft<InvitesConfig>();
+  const [tab, setTab] = useState<'list' | 'settings'>('list');
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState(codes[0]?.code ?? null);
   const campaignOf = (code: string) =>
@@ -299,115 +300,18 @@ export function InvitesView({
 
   return (
     <>
-      {hasData ? <Stats summary={summary} campaignJoins={campaignJoins} /> : null}
-      <div className="mx-grid">
-        <div className="mx-s8" style={column}>
-          <Panel
-            title={t('Invites')}
-            actions={
-              codes.length > 0 ? (
-                <Seg
-                  label={t('Filter invites')}
-                  value={filter}
-                  options={filters.map((entry) => ({ ...entry, label: t(entry.label) }))}
-                  onChange={setFilter}
-                  view
-                />
-              ) : null
-            }
-          >
-            {codes.length === 0 ? (
-              <Empty mood="sleeping">{t('No joins through invites in the last 90 days.')}</Empty>
-            ) : visible.length === 0 ? (
-              <Empty>{t('Nothing matches this filter.')}</Empty>
-            ) : (
-              <div className="mx-scroll">
-                <table className="mx-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('Invite code')}</th>
-                      <th scope="col">{t('Campaign')}</th>
-                      <th scope="col">{t('Joined')}</th>
-                      <th scope="col">{t('After 7 days')}</th>
-                      <th scope="col">{t('After 30 days')}</th>
-                      <th scope="col">{t('Flags')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.map((code) => (
-                      <tr key={code.code}>
-                        <td>
-                          <button
-                            type="button"
-                            className="mx-pick mx-mono"
-                            aria-pressed={code.code === selected}
-                            onClick={() => setSelected(code.code)}
-                          >
-                            {code.code}
-                          </button>
-                          <br />
-                          <span className="mx-sub">{t.raw(code.owner)}</span>
-                        </td>
-                        <td>{campaignOf(code.code)}</td>
-                        <td>{t.count(code.joins)}</td>
-                        <td>
-                          <Quality percent={share(code.stayed7, code.eligible7)} />
-                        </td>
-                        <td>
-                          <Quality percent={share(code.stayed30, code.eligible30)} />
-                        </td>
-                        <td>
-                          {code.fake > 0 ? (
-                            <span className="mx-chip" style={{ color: '#F2849A' }}>
-                              {t('{count} fake', { count: code.fake })}
-                            </span>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
-
-          {leaders.length > 0 ? (
-            <Panel title={t('Top inviters')}>
-              {leaders.map((leader, i) => (
-                <div className="mx-row" key={leader.person.id}>
-                  <span className="mx-mono mx-muted" style={{ width: 22 }}>
-                    {i + 1}
-                  </span>
-                  <Avatar src={leader.person.avatar} name={leader.person.name} size={26} />
-                  <div className="mx-row-main">
-                    <span className="mx-row-title">{leader.person.name}</span>
-                    <span className="mx-sub">
-                      {t('{active} of {total} stayed', {
-                        active: leader.active,
-                        total: leader.total,
-                      })}
-                      {leader.fake > 0 ? `, ${t('{count} fake', { count: leader.fake })}` : ''}
-                    </span>
-                  </div>
-                  <span className="mx-stat-value" style={{ fontSize: 17 }}>
-                    {t.count(leader.active)}
-                  </span>
-                </div>
-              ))}
-            </Panel>
-          ) : null}
-        </div>
-
-        <div className="mx-s4" style={column}>
-          {current ? (
-            <Detail
-              code={current}
-              campaign={campaignOf(current.code)}
-              onCampaign={(name) => rename(current.code, name)}
-              now={now}
-            />
-          ) : null}
-          <Panel title={t('Settings')}>
+      <Tabs
+        label={t('Invites')}
+        value={tab}
+        options={[
+          { value: 'list', label: t('Invites') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'settings' ? (
+        <Grid>
+          <Panel title={t('Settings')} span={8}>
             <PanelBody>
               <Field label={t('Join log')}>
                 <ChannelSelect
@@ -418,8 +322,123 @@ export function InvitesView({
               </Field>
             </PanelBody>
           </Panel>
-        </div>
-      </div>
+        </Grid>
+      ) : (
+        <>
+          {hasData ? <Stats summary={summary} campaignJoins={campaignJoins} /> : null}
+          <div className="mx-grid">
+            <div className="mx-s8" style={column}>
+              <Panel
+                title={t('Invites')}
+                actions={
+                  codes.length > 0 ? (
+                    <Seg
+                      label={t('Filter invites')}
+                      value={filter}
+                      options={filters.map((entry) => ({ ...entry, label: t(entry.label) }))}
+                      onChange={setFilter}
+                      view
+                    />
+                  ) : null
+                }
+              >
+                {codes.length === 0 ? (
+                  <Empty mood="sleeping">
+                    {t('No joins through invites in the last 90 days.')}
+                  </Empty>
+                ) : visible.length === 0 ? (
+                  <Empty>{t('Nothing matches this filter.')}</Empty>
+                ) : (
+                  <div className="mx-scroll">
+                    <table className="mx-table mx-table-stack">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t('Invite code')}</th>
+                          <th scope="col">{t('Campaign')}</th>
+                          <th scope="col">{t('Joined')}</th>
+                          <th scope="col">{t('After 7 days')}</th>
+                          <th scope="col">{t('After 30 days')}</th>
+                          <th scope="col">{t('Flags')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visible.map((code) => (
+                          <tr key={code.code}>
+                            <td>
+                              <button
+                                type="button"
+                                className="mx-pick mx-mono"
+                                aria-pressed={code.code === selected}
+                                onClick={() => setSelected(code.code)}
+                              >
+                                {code.code}
+                              </button>
+                              <br />
+                              <span className="mx-sub">{t.raw(code.owner)}</span>
+                            </td>
+                            <td data-label={t('Campaign')}>{campaignOf(code.code)}</td>
+                            <td data-label={t('Joined')}>{t.count(code.joins)}</td>
+                            <td data-label={t('After 7 days')}>
+                              <Quality percent={share(code.stayed7, code.eligible7)} />
+                            </td>
+                            <td data-label={t('After 30 days')}>
+                              <Quality percent={share(code.stayed30, code.eligible30)} />
+                            </td>
+                            <td data-label={t('Flags')}>
+                              {code.fake > 0 ? (
+                                <span className="mx-chip" style={{ color: '#F2849A' }}>
+                                  {t('{count} fake', { count: code.fake })}
+                                </span>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
+
+              {leaders.length > 0 ? (
+                <Panel title={t('Top inviters')}>
+                  {leaders.map((leader, i) => (
+                    <div className="mx-row" key={leader.person.id}>
+                      <span className="mx-mono mx-muted" style={{ width: 22 }}>
+                        {i + 1}
+                      </span>
+                      <Avatar src={leader.person.avatar} name={leader.person.name} size={26} />
+                      <div className="mx-row-main">
+                        <span className="mx-row-title">{leader.person.name}</span>
+                        <span className="mx-sub">
+                          {t('{active} of {total} stayed', {
+                            active: leader.active,
+                            total: leader.total,
+                          })}
+                          {leader.fake > 0 ? `, ${t('{count} fake', { count: leader.fake })}` : ''}
+                        </span>
+                      </div>
+                      <span className="mx-stat-value" style={{ fontSize: 17 }}>
+                        {t.count(leader.active)}
+                      </span>
+                    </div>
+                  ))}
+                </Panel>
+              ) : null}
+            </div>
+
+            <div className="mx-s4" style={column}>
+              {current ? (
+                <Detail
+                  code={current}
+                  campaign={campaignOf(current.code)}
+                  onCampaign={(name) => rename(current.code, name)}
+                  now={now}
+                />
+              ) : null}
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

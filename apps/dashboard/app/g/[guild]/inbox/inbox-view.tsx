@@ -626,7 +626,7 @@ function SettingsPanel({ appealUrl }: { appealUrl: string }) {
   const t = useT();
   const { value, set } = useDraft<ModerationConfig>();
   return (
-    <Panel title={t('Settings')} span={4}>
+    <Panel title={t('Settings')} span={8}>
       <PanelBody>
         <Field label={t('Post new items in')}>
           <ChannelSelect

@@ -706,7 +706,7 @@ export function SecurityForm({
                     onChange={(roleId) => patchHoneypot({ roleId })}
                   />
                 </Field>
-                <Field label={t.raw('What happens')}>
+                <Field label={t.raw('What happens')} wide>
                   <Seg
                     label={t.raw('What happens')}
                     value={honeypot.action}
@@ -758,7 +758,7 @@ export function SecurityForm({
               <Empty mood="sleeping">{t.raw('Nobody joined since Security was set up.')}</Empty>
             ) : (
               <div className="mx-scroll">
-                <table className="mx-table">
+                <table className="mx-table mx-table-stack">
                   <thead>
                     <tr>
                       <th scope="col">{t.raw('Member')}</th>
@@ -773,14 +773,20 @@ export function SecurityForm({
                     {view.checks.map((check) => (
                       <tr key={check.id}>
                         <td>{check.name}</td>
-                        <td className="mx-mono">{check.score}</td>
-                        <td className="mx-muted">
+                        <td data-label={t.raw('Score')} className="mx-mono">
+                          {check.score}
+                        </td>
+                        <td data-label={t.raw('Why')} className="mx-muted">
                           {check.reasons.length > 0
                             ? check.reasons.map((reason) => reasonText(t, reason)).join(', ')
                             : t.raw('Nothing unusual')}
                         </td>
-                        <td>{t.raw(statusLabels[check.status] ?? check.status)}</td>
-                        <td className="mx-muted">{ago(t, check.at, view.now)}</td>
+                        <td data-label={t.raw('Result')}>
+                          {t.raw(statusLabels[check.status] ?? check.status)}
+                        </td>
+                        <td data-label={t.raw('When')} className="mx-muted">
+                          {ago(t, check.at, view.now)}
+                        </td>
                         <td>
                           {check.status === 'pending' && !readOnly ? (
                             <button

@@ -1565,7 +1565,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
         </Invite>
       ) : (
         <div className="mx-scroll">
-          <table className="mx-table">
+          <table className="mx-table mx-table-stack">
             <thead>
               <tr>
                 <th scope="col">{t('Pack')}</th>
@@ -1590,7 +1590,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
                       onChange={(name) => patch(pack.id, { name })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t('Price ({symbol})', { symbol: currency.symbol })}>
                     <Small
                       label={t('{name} price', { name: pack.name })}
                       value={pack.price}
@@ -1598,7 +1598,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
                       onChange={(price) => patch(pack.id, { price })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t('Cards')}>
                     <Small
                       label={t('{name} size', { name: pack.name })}
                       value={pack.size}
@@ -1608,7 +1608,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
                       onChange={(size) => patch(pack.id, { size: Math.min(10, Math.max(1, size)) })}
                     />
                   </td>
-                  <td style={{ minWidth: 150 }}>
+                  <td data-label={t('Last card at least')} style={{ minWidth: 150 }}>
                     <Select
                       label={t('{name} guarantee', { name: pack.name })}
                       value={pack.guaranteed ?? ''}
@@ -1616,7 +1616,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
                       onChange={(next) => patch(pack.id, { guaranteed: next || null })}
                     />
                   </td>
-                  <td style={{ minWidth: 140 }}>
+                  <td data-label={t('From')} style={{ minWidth: 140 }}>
                     <Select
                       label={t('{name} deck', { name: pack.name })}
                       value={pack.deckId ?? ''}
@@ -1628,7 +1628,7 @@ function PacksPanel({ currency }: { currency: { name: string; symbol: string } }
                       onChange={(next) => patch(pack.id, { deckId: next || null })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t('For sale')}>
                     <Switch
                       label={
                         pack.enabled
