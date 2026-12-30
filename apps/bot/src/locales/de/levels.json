@@ -34,7 +34,5 @@
   "alreadyHidden": "Du bist auf der öffentlichen Community-Seite schon ausgeblendet.",
   "shown": "Du kannst wieder auf der öffentlichen Community-Seite auftauchen.",
   "alreadyShown": "Du bist auf der öffentlichen Community-Seite nicht ausgeblendet.",
-  "rewardReason": "Belohnung für Level {level}",
-  "levelUp": "**{name}** ist jetzt Level {level}.",
-  "levelUpReward": "**{name}** ist jetzt Level {level} und bekommt **{role}**."
+  "rewardReason": "Belohnung für Level {level}"
 }

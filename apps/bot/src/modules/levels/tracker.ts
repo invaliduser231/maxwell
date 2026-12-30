@@ -11,7 +11,7 @@ import type {
   UserRef,
 } from '../../platform/types.js';
 import type { ModuleContext } from '../../runtime/module.js';
-import { copy, levelUpTemplate, milestones } from './copy.js';
+import { copy, milestones } from './copy.js';
 import {
   CooldownMap,
   earns,
@@ -146,7 +146,7 @@ export class LevelTracker {
       rewardId ? platform.roles(guildId).catch(() => []) : Promise.resolve([]),
     ]);
     const role = rewardId ? roles.find((entry) => entry.id === rewardId) : undefined;
-    const template = levelUpTemplate(role ? config.rewardMessage : config.message, Boolean(role));
+    const template = role ? config.rewardMessage : config.message;
     const text = renderTemplate(template, {
       user: mention.user(user.id),
       name: user.displayName,

@@ -34,7 +34,6 @@
   "maxwell": "Maxwell",
   "unknown": "Desconocido",
   "permanent": "Permanente",
-  "dmTemplate": "Te {action} en **{server}**.\nMotivo: {reason}\n-# Las preguntas van al equipo de la comunidad, no a mí.",
   "done": {
     "ban": "{hasDuration, select, yes {{who} está baneado durante {duration}. Caso #{n}.} other {{who} fue baneado. Caso #{n}.}}",
     "unban": "Se retiró el baneo de {who}. Caso #{n}.",

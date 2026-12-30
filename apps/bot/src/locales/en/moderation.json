@@ -34,7 +34,6 @@
   "maxwell": "Maxwell",
   "unknown": "Unknown",
   "permanent": "Permanent",
-  "dmTemplate": "You were {action} in **{server}**.\nReason: {reason}\n-# Questions go to the server staff, not to me.",
   "done": {
     "ban": "{hasDuration, select, yes {{who} is banned for {duration}. Case #{n}.} other {{who} was banned. Case #{n}.}}",
     "unban": "{who} was unbanned. Case #{n}.",

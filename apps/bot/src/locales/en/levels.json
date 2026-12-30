@@ -34,7 +34,5 @@
   "alreadyHidden": "You are already off the public community page.",
   "shown": "You can show up on the public community page again.",
   "alreadyShown": "You are not hidden from the public community page.",
-  "rewardReason": "Level {level} reward",
-  "levelUp": "**{name}** is now level {level}.",
-  "levelUpReward": "**{name}** is now level {level} and gets **{role}**."
+  "rewardReason": "Level {level} reward"
 }

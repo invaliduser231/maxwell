@@ -25,7 +25,7 @@
     "clear": "Alles gut.",
     "flaggedDm": "Zur Prüfung markiert. Maxwell hat ein Captcha per DM geschickt.",
     "flaggedChannel": "Zur Prüfung markiert. DMs sind zu, deshalb ging das Captcha nach {channel}.",
-    "flaggedNowhere": "Zur Prüfung markiert, aber das Captcha konnte nirgends hin. Wartet am Gate.",
+    "flaggedNowhere": "Zur Prüfung markiert, aber das Captcha konnte nirgends hin. Wartet im Wartebereich.",
     "severe": "Risikowert zu hoch. Maxwell hat das Konto {action}.",
     "user": "Mitglied",
     "verification": "Prüfung",
@@ -47,7 +47,7 @@
       "none": "markiert"
     },
     "resolved": "{user}: {status}",
-    "noGate": "Security wollte jemanden zurückhalten, aber es gibt keine Gate-Rolle. Richte sie auf der Security-Seite ein."
+    "noGate": "Sicherheit wollte jemanden zurückhalten, aber es gibt keine Warterolle. Richte sie im Dashboard unter Sicherheit ein."
   },
   "dm": {
     "title": "Kurze Prüfung für {guild}",

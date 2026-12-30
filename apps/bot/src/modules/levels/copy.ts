@@ -24,11 +24,6 @@ export const copy = catalog('levels', en, (m) => ({
   rewardReason: (level: number) => m.rewardReason({ level: String(level) }),
 }));
 
-export function levelUpTemplate(template: string, reward: boolean): string {
-  if (reward) return template === en.levelUpReward ? copy.levelUpReward : template;
-  return template === en.levelUp ? copy.levelUp : template;
-}
-
 export const audit = {
   give: (amount: number, name: string) => `Gave ${amount} XP to ${name}`,
   take: (amount: number, name: string) => `Took ${amount} XP from ${name}`,

@@ -11,7 +11,7 @@
     "report": "Meldung #{n}",
     "appeal": "Einspruch #{n}",
     "review": "Prüfung #{n}",
-    "gate": "Einlass #{n}",
+    "gate": "Wartebereich #{n}",
     "check": "Verifizierung #{n}"
   },
   "fields": {
@@ -53,7 +53,7 @@
     "released": "Hereingelassen",
     "none": "Nichts unternommen"
   },
-  "gateHeld": "{n, plural, one {# Mitglied wartet} other {# Mitglieder warten}} am Einlass",
+  "gateHeld": "{n, plural, one {# Mitglied wartet} other {# Mitglieder warten}} im Wartebereich",
   "checkStates": {
     "undelivered": "Das Captcha ließ sich nicht zustellen.",
     "failed": "Captcha nicht gelöst.",

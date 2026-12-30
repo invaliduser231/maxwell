@@ -1,4 +1,12 @@
-import { CONFIG_CHANNEL, type ModuleState, type ModuleStore, type Sql } from '@maxwell/core';
+import {
+  CONFIG_CHANNEL,
+  generalConfig,
+  hasDefaultTexts,
+  localizeConfig,
+  type ModuleState,
+  type ModuleStore,
+  type Sql,
+} from '@maxwell/core';
 import type { z } from 'zod';
 import type { Logger } from '../log.js';
 
@@ -52,6 +60,9 @@ export class Settings {
   async config<T extends z.ZodType>(guildId: string, key: string, schema: T): Promise<z.output<T>> {
     const { config } = await this.state(guildId, key);
     const parsed = schema.safeParse(config);
-    return parsed.success ? parsed.data : schema.parse({});
+    const value = parsed.success ? parsed.data : schema.parse({});
+    if (!hasDefaultTexts(key)) return value;
+    const { language } = await this.config(guildId, 'general', generalConfig);
+    return localizeConfig(key, value, language);
   }
 }

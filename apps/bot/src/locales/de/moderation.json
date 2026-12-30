@@ -34,7 +34,6 @@
   "maxwell": "Maxwell",
   "unknown": "Unbekannt",
   "permanent": "Dauerhaft",
-  "dmTemplate": "Du wurdest in **{server}** {action}.\nGrund: {reason}\n-# Fragen gehen an das Team der Community, nicht an mich.",
   "done": {
     "ban": "{hasDuration, select, yes {{who} ist für {duration} gebannt. Fall #{n}.} other {{who} wurde gebannt. Fall #{n}.}}",
     "unban": "Der Bann von {who} ist aufgehoben. Fall #{n}.",

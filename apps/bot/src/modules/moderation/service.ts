@@ -1,9 +1,5 @@
 import { type Actor, cancel } from '@maxwell/core';
-import {
-  defaultDmTemplate,
-  dmActions,
-  type EscalationStep,
-} from '@maxwell/core/modules/moderation';
+import { dmActions, type EscalationStep } from '@maxwell/core/modules/moderation';
 import type { CaseRow, ModerationStore } from '@maxwell/core/stores/moderation';
 import { mention } from '../../commands/mentions.js';
 import type { UserRef } from '../../platform/types.js';
@@ -352,16 +348,13 @@ export class ModerationService {
           : action === 'kick'
             ? copy.dmAction.kick()
             : copy.dmAction.warn();
-    const text = renderTemplate(
-      config.dmTemplate === defaultDmTemplate ? copy.dmTemplate : config.dmTemplate,
-      {
-        user: user?.displayName ?? '',
-        server: guild?.name ?? '',
-        action: verb,
-        reason: reason ?? copy.noReason,
-        duration: duration ?? copy.permanent,
-      },
-    );
+    const text = renderTemplate(config.dmTemplate, {
+      user: user?.displayName ?? '',
+      server: guild?.name ?? '',
+      action: verb,
+      reason: reason ?? copy.noReason,
+      duration: duration ?? copy.permanent,
+    });
     const appeal = action === 'ban' && config.appeals ? this.#appealLine(guildId) : '';
     const sent = await this.services.platform
       .sendDirect(userId, { content: `${clip(text, 2_000 - appeal.length)}${appeal}` })
