@@ -209,7 +209,7 @@ function CasesTab({
               {massButton}
             </div>
           </div>
-          <div className="mx-inline" style={{ padding: '6px 16px 12px' }}>
+          <div className="mx-inline" style={{ padding: '6px var(--mx-pad) 12px' }}>
             <Select
               label={t('Filter by moderator')}
               value={query.mod ?? ''}

@@ -856,7 +856,10 @@ export function GiveawaysView({
       {active.length > 0 ? <ActivePanel active={active} now={now} /> : null}
       <Grid>
         <NewGiveaway form={form} setForm={setForm} now={now} />
-        <div className="mx-s5" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div
+          className="mx-s5"
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mx-gap)' }}
+        >
           <PreviewPanel form={form} host={host} />
           {history.length > 0 ? <HistoryPanel history={history} now={now} /> : null}
           <SettingsPanel />

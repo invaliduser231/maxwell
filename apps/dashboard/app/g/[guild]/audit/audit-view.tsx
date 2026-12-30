@@ -364,7 +364,7 @@ export function AuditView({
             style={{
               display: 'flex',
               justifyContent: 'center',
-              padding: '10px 16px 16px',
+              padding: '10px var(--mx-pad) var(--mx-pad)',
               borderTop: '1px solid var(--mx-line)',
             }}
           >

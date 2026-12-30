@@ -1950,7 +1950,7 @@ export function CollectionForm({
   const bare = value.packs.length === 0 && value.sets.length === 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mx-gap)' }}>
       <Tabs
         label={t('Collection')}
         value={tab}

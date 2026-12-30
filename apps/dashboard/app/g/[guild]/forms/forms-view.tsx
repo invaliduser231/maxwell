@@ -510,13 +510,13 @@ export function FormsView({
       <Grid>
         {tab === 'questions' ? (
           <>
-            <div className="mx-s4 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s4 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               {list}
               {form.questions.length > 0 ? (
                 <Questions formIndex={index} selected={questionIndex} onSelect={setQuestion} />
               ) : null}
             </div>
-            <div className="mx-s8 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s8 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               {form.questions.length > 0 ? (
                 <QuestionEditor formIndex={index} index={questionIndex} onSelect={setQuestion} />
               ) : (
@@ -536,10 +536,10 @@ export function FormsView({
         ) : null}
         {tab === 'settings' ? (
           <>
-            <div className="mx-s4 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s4 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               {list}
             </div>
-            <div className="mx-s8 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s8 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               <FormSettings index={index} prefix={prefix} onRemoved={() => selectForm(0)} />
               <Grid>
                 <ActionPanel formIndex={index} which="onAccept" panels={ticketPanels} />
@@ -551,7 +551,7 @@ export function FormsView({
         ) : null}
         {tab === 'responses' ? (
           <>
-            <div className="mx-s4 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s4 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               {list}
               {items.length > 0 ? (
                 <ResponseList
@@ -571,7 +571,7 @@ export function FormsView({
                 />
               ) : null}
             </div>
-            <div className="mx-s8 mx-stack" style={{ gap: 16 }}>
+            <div className="mx-s8 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
               {total > 0 ? <FormStats form={form} counts={counts} times={times} /> : null}
               {current ? (
                 <ResponseDetail

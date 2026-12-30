@@ -270,7 +270,7 @@ export function IncidentReplay({ detail, canEdit }: { detail: IncidentDetail; ca
           {available === 0 ? (
             <Empty>{t.raw('Nothing here that Maxwell can undo.')}</Empty>
           ) : (
-            <div style={{ display: 'grid', gap: 16 }}>
+            <div style={{ display: 'grid', gap: 'var(--mx-gap)' }}>
               {groups.map((group) => (
                 <UndoGroup
                   key={group.key}

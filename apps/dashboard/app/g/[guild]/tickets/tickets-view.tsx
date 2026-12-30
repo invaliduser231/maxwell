@@ -50,12 +50,17 @@ const shows: { value: Show; label: Key }[] = [
 
 const URGENT = 4 * 3_600_000;
 
-const column = { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 } as const;
+const column = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--mx-gap)',
+  minWidth: 0,
+} as const;
 
 function rateColor(rating: number): string {
   if (rating >= 4) return '#2EB67D';
   if (rating === 3) return '#F2C14E';
-  return '#EC5B78';
+  return '#F2849A';
 }
 
 function usePanelName(): (id: string) => string {

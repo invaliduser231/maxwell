@@ -549,7 +549,7 @@ function DetailPanel({
 
       {active && !readOnly ? (
         <>
-          <div className="mx-inline" style={{ padding: '0 16px 14px', flexWrap: 'wrap' }}>
+          <div className="mx-inline" style={{ padding: '0 var(--mx-pad) 14px', flexWrap: 'wrap' }}>
             {choice ? null : <Choices detail={detail} onPick={setChoice} />}
             <span style={{ flex: 1 }} />
             {mine ? (
@@ -740,7 +740,10 @@ export function InboxView({
             <div className="mx-panel-head">
               <h2 id="inbox-list">{t('Incoming')}</h2>
             </div>
-            <div className="mx-inline" style={{ padding: '6px 16px 12px', flexWrap: 'wrap' }}>
+            <div
+              className="mx-inline"
+              style={{ padding: '6px var(--mx-pad) 12px', flexWrap: 'wrap' }}
+            >
               <Seg
                 label={t('Show')}
                 value={mode}

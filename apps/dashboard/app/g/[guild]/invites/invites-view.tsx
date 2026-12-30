@@ -45,7 +45,12 @@ const filters: { value: Filter; label: Key }[] = [
 
 const DAY = 86_400_000;
 
-const column = { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 } as const;
+const column = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--mx-gap)',
+  minWidth: 0,
+} as const;
 
 function share(stayed: number, eligible: number): number | null {
   return eligible > 0 ? Math.round((stayed / eligible) * 100) : null;
@@ -353,7 +358,7 @@ export function InvitesView({
                         </td>
                         <td>
                           {code.fake > 0 ? (
-                            <span className="mx-chip" style={{ color: '#EC5B78' }}>
+                            <span className="mx-chip" style={{ color: '#F2849A' }}>
                               {t('{count} fake', { count: code.fake })}
                             </span>
                           ) : null}

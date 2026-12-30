@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '@/components/site';
-import { ModuleIcon } from '@/components/ui';
+import { PageTile } from '@/components/ui';
 import { db } from '@/lib/db';
 import { env } from '@/lib/env';
 import { inviteUrl } from '@/lib/fluxer';
 import type { Key } from '@/lib/i18n';
 import { getT } from '@/lib/i18n/server';
-import { allPages, POLE_COLOR, pageByKey } from '@/lib/pages';
+import { allPages, pageByKey } from '@/lib/pages';
 import { LandingChat } from './landing-chat';
 import { Reveal } from './reveal';
 
@@ -168,7 +168,7 @@ export default async function Landing() {
               if (!page) return null;
               return (
                 <Reveal key={feature.key} delay={(index % 3) * 90} className="mx-land-feature">
-                  <ModuleIcon d={page.icon} fill={POLE_COLOR[page.pole]} size={44} className="" />
+                  <PageTile page={page} size={48} />
                   <h3>{t(page.name)}</h3>
                   <p>{t(feature.text)}</p>
                 </Reveal>
@@ -247,7 +247,6 @@ export default async function Landing() {
           </div>
         </Reveal>
       </section>
-
       <SiteFooter />
     </div>
   );

@@ -231,7 +231,7 @@ function Timeline({
   const { timezone } = useGuild();
   if (items.length === 0) return <Empty>{t('Nothing here yet.')}</Empty>;
   return (
-    <div style={{ padding: '8px 16px 4px' }}>
+    <div style={{ padding: '8px var(--mx-pad) 4px' }}>
       {items.map((item) => (
         <div key={item.id} style={{ display: 'flex', gap: 12 }}>
           <div
@@ -622,7 +622,7 @@ export function MembersView({
           <h2 id="list-title">{t('Members')}</h2>
           {memberCount !== null ? <span className="mx-sub">{t.count(memberCount)}</span> : null}
         </div>
-        <div className="mx-inline" style={{ padding: '6px 16px 12px' }}>
+        <div className="mx-inline" style={{ padding: '6px var(--mx-pad) 12px' }}>
           <form
             role="search"
             style={{ flex: '1 1 200px', maxWidth: alone ? 360 : undefined }}

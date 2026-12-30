@@ -14,12 +14,12 @@ import {
 } from 'react';
 import { saveModule, setModuleEnabled } from '@/lib/actions';
 import type { Key } from '@/lib/i18n';
-import { allPages, type PageInfo, POLE_COLOR, pageByKey } from '@/lib/pages';
+import { allPages, pageByKey } from '@/lib/pages';
 import { useGuild } from './guild';
 import { useT } from './i18n';
 import { fingerprint, useRemote } from './live';
 import { failed, type Status, StatusText } from './status-text';
-import { Callout, ModuleIcon } from './ui';
+import { Callout, PageTile } from './ui';
 import { VoteLock } from './vote-lock';
 
 interface DraftContext {
@@ -65,15 +65,6 @@ export function useDraft<T extends object>(): {
   };
 }
 
-function PageMark({ page }: { page: PageInfo }) {
-  const color = page.pole === 'neutral' ? '#8E929A' : POLE_COLOR[page.pole];
-  return (
-    <span className="mx-page-mark" aria-hidden="true">
-      <ModuleIcon d={page.icon} fill={color} size={30} className="mx-page-icon" />
-    </span>
-  );
-}
-
 export function PageHeader({
   title,
   page,
@@ -81,6 +72,7 @@ export function PageHeader({
   onToggle,
   toggleDisabled,
   badge,
+  mark,
   children,
 }: {
   title: string;
@@ -89,6 +81,7 @@ export function PageHeader({
   onToggle?: (next: boolean) => void;
   toggleDisabled?: boolean;
   badge?: ReactNode;
+  mark?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -97,7 +90,7 @@ export function PageHeader({
   return (
     <div className="mx-between" style={{ minHeight: 40, gap: '10px 16px' }}>
       <div className="mx-page-head">
-        {info ? <PageMark page={info} /> : null}
+        {mark ?? (info ? <PageTile page={info} /> : null)}
         <h1 className="mx-h1">{title}</h1>
         {enabled !== undefined && onToggle ? (
           <button

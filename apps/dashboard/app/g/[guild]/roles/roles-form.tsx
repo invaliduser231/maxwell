@@ -844,7 +844,7 @@ function ActivityRoles({ active }: { active: Record<string, number> }) {
             </tbody>
           </table>
         </div>
-        <p className="mx-sub" style={{ padding: '0 20px 16px' }}>
+        <p className="mx-sub" style={{ padding: '0 20px var(--mx-pad)' }}>
           {t('Maxwell checks every hour and takes the role back when someone gets quieter.')}
         </p>
       </Panel>

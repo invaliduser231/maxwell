@@ -356,7 +356,7 @@ function Gate({ initial }: { initial: GateView }) {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  padding: '8px 16px',
+                  padding: '8px var(--mx-pad)',
                   borderTop: '1px solid var(--mx-line)',
                   fontSize: 13,
                 }}
@@ -825,7 +825,7 @@ export function AutomodForm({
   const minutesText = (minutes: number) => t('{count} minutes', { count: minutes });
 
   return (
-    <div className="mx-stack" style={{ gap: 16 }}>
+    <div className="mx-stack" style={{ gap: 'var(--mx-gap)' }}>
       <Gate initial={gate} />
 
       <Tabs label="AutoMod" value={tab} options={translated(t, TABS)} onChange={setTab} />

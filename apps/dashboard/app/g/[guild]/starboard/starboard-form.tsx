@@ -189,17 +189,15 @@ export function StarboardForm({
             {
               label: t('Starred in 30 days'),
               value: t.count(summary.posts),
-              note:
-                summary.delta !== 0 ? (
-                  <>
-                    <span className={summary.delta > 0 ? 'mx-up' : 'mx-down'}>
-                      {summary.delta > 0
-                        ? `+${t.count(summary.delta)}`
-                        : `-${t.count(-summary.delta)}`}
-                    </span>{' '}
-                    {t('vs the 30 days before')}
-                  </>
-                ) : null,
+              trend:
+                summary.delta !== 0
+                  ? {
+                      text: `${summary.delta > 0 ? '+' : ''}${t.count(summary.delta)}`,
+                      up: summary.delta > 0,
+                      good: summary.delta > 0,
+                    }
+                  : null,
+              note: summary.delta !== 0 ? t('vs the 30 days before') : null,
             },
             {
               label: t('Stars given'),
@@ -273,7 +271,7 @@ export function StarboardForm({
           </div>
         </Panel>
 
-        <div className="mx-s7 mx-stack" style={{ gap: 16, minWidth: 0 }}>
+        <div className="mx-s7 mx-stack" style={{ gap: 'var(--mx-gap)', minWidth: 0 }}>
           <Panel
             title={t('Preview')}
             id="sb-prev"

@@ -357,7 +357,7 @@ export function LogsForm({
               <div
                 id={`group-${group.name}`}
                 className="mx-label"
-                style={{ padding: '14px 16px 2px', color: 'var(--mx-faint)' }}
+                style={{ padding: '14px var(--mx-pad) 2px', color: 'var(--mx-faint)' }}
               >
                 {t(group.name)}
               </div>
@@ -368,7 +368,7 @@ export function LogsForm({
                   const name = t(eventNames[event]);
                   const current = event === selected;
                   return (
-                    <div key={event} className="mx-row" style={{ padding: '5px 16px' }}>
+                    <div key={event} className="mx-row" style={{ padding: '5px var(--mx-pad)' }}>
                       <button
                         type="button"
                         className="mx-pick"
@@ -418,7 +418,7 @@ export function LogsForm({
         </div>
       </Panel>
 
-      <div className="mx-s4 mx-stack" style={{ gap: 16, minWidth: 0 }}>
+      <div className="mx-s4 mx-stack" style={{ gap: 'var(--mx-gap)', minWidth: 0 }}>
         <Panel title={t('Preview: {name}', { name: t(eventNames[selected]) })} id="preview">
           <PanelBody>
             <div className="mx-preview">

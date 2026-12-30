@@ -1,8 +1,8 @@
 import type { Key, Translator } from '@/lib/i18n';
 
 export const ACTION_COLORS: Record<string, string> = {
-  ban: '#EC5B78',
-  kick: '#EC5B78',
+  ban: '#F2849A',
+  kick: '#F2849A',
   timeout: '#F2C14E',
   warn: '#F2C14E',
   flag: '#3A9EEA',

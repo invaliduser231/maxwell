@@ -190,15 +190,11 @@ function Stats({
       items={items.map((item) => ({
         label: item.label,
         value: item.value,
-        note:
-          item.trend && !quiet ? (
-            <>
-              <span className={item.trend.good ? 'mx-up' : 'mx-down'}>{item.trend.text}</span>{' '}
-              {t('vs previous')}
-            </>
-          ) : (
-            item.note
-          ),
+        trend:
+          item.trend && !quiet && !/^\+?0%?$/.test(item.trend.text)
+            ? { text: item.trend.text, up: !item.trend.text.startsWith('-'), good: item.trend.good }
+            : null,
+        note: item.trend && !quiet ? t('vs previous') : item.note,
       }))}
     />
   );

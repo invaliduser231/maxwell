@@ -44,7 +44,6 @@
   "{n, plural, one {# open ticket} other {# open tickets}}": "{n, plural, one {# offenes Ticket} other {# offene Tickets}}",
   "{n, plural, one {# answer to {form}} other {# answers to {form}}}": "{n, plural, one {# Antwort auf {form}} other {# Antworten auf {form}}}",
   "{n, plural, one {A {module} task keeps failing} other {# {module} tasks keep failing}}": "{n, plural, one {Eine Aufgabe von {module} schlägt immer wieder fehl} other {# Aufgaben von {module} schlagen immer wieder fehl}}",
-  "{n, plural, one {# item} other {# items}}": "{n, plural, one {# Punkt} other {# Punkte}}",
   "No channel yet": "Noch kein Kanal",
   "No panel yet": "Noch kein Panel",
   "Nothing active yet": "Noch nichts aktiv",
@@ -52,8 +51,7 @@
   "Set up": "Einrichten",
   "{n, plural, one {# module is on but not set up} other {# modules are on but not set up}}": "{n, plural, one {# Modul ist an, aber nicht eingerichtet} other {# Module sind an, aber nicht eingerichtet}}",
   "Messages, 30 days": "Nachrichten, 30 Tage",
-  "Joins, 30 days": "Beitritte, 30 Tage",
   "{on} of {total} modules are on": "{on} von {total} Modulen sind an",
   "Welcome, Logs and AutoMod are a good start.": "Begrüßung, Logs und AutoMod sind ein guter Anfang.",
-  "Choose modules": "Module wählen"
+  "Joins and leaves, 14 days": "Beitritte und Austritte, 14 Tage"
 }

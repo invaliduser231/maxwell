@@ -20,7 +20,7 @@ const statuses: { value: SuggestionStatus; label: Key; mark: Key; color: string 
   { value: 'open', label: 'Open', mark: 'Mark open', color: '#C9CCD2' },
   { value: 'planned', label: 'Planned', mark: 'Mark planned', color: '#3A9EEA' },
   { value: 'done', label: 'Done', mark: 'Mark done', color: '#2EB67D' },
-  { value: 'declined', label: 'Declined', mark: 'Mark declined', color: '#EC5B78' },
+  { value: 'declined', label: 'Declined', mark: 'Mark declined', color: '#F2849A' },
 ];
 
 const embedColors: Record<SuggestionStatus, string> = {
@@ -435,7 +435,10 @@ export function SuggestionsView({
   return (
     <Grid>
       <Board status={status} sort={sort} initial={initial} more={more} counts={counts} now={now} />
-      <div className="mx-s4" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div
+        className="mx-s4"
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mx-gap)' }}
+      >
         <SettingsPanel />
         {preview ? <PreviewPanel preview={preview} /> : null}
       </div>

@@ -794,7 +794,7 @@ export function CommandsForm({
 
   return (
     <Grid>
-      <div className="mx-s4 mx-stack" style={{ gap: 16 }}>
+      <div className="mx-s4 mx-stack" style={{ gap: 'var(--mx-gap)' }}>
         <CommandList
           commands={value.commands}
           selected={current.id}

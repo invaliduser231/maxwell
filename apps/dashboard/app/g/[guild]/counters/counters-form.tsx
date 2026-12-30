@@ -226,7 +226,7 @@ export function CountersForm() {
             </tbody>
           </table>
         </div>
-        <p className="mx-sub" style={{ padding: '0 20px 16px' }}>
+        <p className="mx-sub" style={{ padding: '0 20px var(--mx-pad)' }}>
           {t('Use {count} for the number. Goals also know {goal} and {left}.')}
         </p>
       </Panel>
