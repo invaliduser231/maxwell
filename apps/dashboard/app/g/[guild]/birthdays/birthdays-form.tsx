@@ -10,7 +10,7 @@ import { MessagePreview } from '@/components/message-preview';
 import { useDraft } from '@/components/module-shell';
 import { outcome, type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Avatar, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
+import { Avatar, Column, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import { removeBirthday } from './actions';
 
 export interface Upcoming {
@@ -244,10 +244,14 @@ export function BirthdaysForm({
 }) {
   return (
     <Grid>
-      <WishesPanel />
-      <PreviewPanel viewer={viewer} />
-      <RolePanel />
-      <UpcomingPanel upcoming={upcoming} total={total} />
+      <Column span={7}>
+        <WishesPanel />
+        <RolePanel />
+      </Column>
+      <Column span={5}>
+        <PreviewPanel viewer={viewer} />
+        <UpcomingPanel upcoming={upcoming} total={total} />
+      </Column>
     </Grid>
   );
 }

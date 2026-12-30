@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, rangeFill } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Callout, Empty, Grid, Panel, PanelBody, Stat } from '@/components/ui';
+import { Callout, Empty, Grid, Panel, PanelBody } from '@/components/ui';
 import { runAction } from '@/lib/actions';
 import { clock, duration, fullDate } from '@/lib/time';
 import { incidentKind, replayCounts, timelineText } from '../../incident-format';
@@ -151,10 +152,16 @@ export function IncidentReplay({ detail, canEdit }: { detail: IncidentDetail; ca
         </Callout>
       </div>
 
-      <Stat label={t.raw('Joins')} value={t.count(counts.joins)} quiet />
-      <Stat label={t.raw('Bans')} value={t.count(counts.bans)} quiet />
-      <Stat label={t.raw('Deleted messages')} value={t.count(counts.deleted)} quiet />
-      <Stat label={t.raw('AutoMod hits')} value={t.count(counts.hits)} quiet />
+      <div className="mx-s12">
+        <Figures
+          items={[
+            { label: t.raw('Joins'), value: t.count(counts.joins) },
+            { label: t.raw('Bans'), value: t.count(counts.bans) },
+            { label: t.raw('Deleted messages'), value: t.count(counts.deleted) },
+            { label: t.raw('AutoMod hits'), value: t.count(counts.hits) },
+          ]}
+        />
+      </div>
 
       <Panel
         title={t.raw('Timeline')}

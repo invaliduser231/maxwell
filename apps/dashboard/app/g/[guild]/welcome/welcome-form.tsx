@@ -12,18 +12,20 @@ import {
   Seg,
   Select,
   Switch,
+  Tabs,
   TextArea,
   TextInput,
   ToggleRow,
 } from '@/components/controls';
 import { EmojiPicker } from '@/components/emoji-picker';
+import { Figures } from '@/components/figures';
 import { useChannelName, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { MessagePreview } from '@/components/message-preview';
 import { useDraft } from '@/components/module-shell';
 import { outcome, type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Avatar, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
+import { Avatar, Column, Empty, Field, Fields, Grid, Panel, PanelBody, Row } from '@/components/ui';
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
 import { minutesLabel } from '@/lib/time';
@@ -650,7 +652,15 @@ function GoodbyePanel({ sample, images }: { sample: Sample; images: Images }) {
   );
 }
 
-function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVersions }) {
+function PreviewPanel({
+  kind: side,
+  sample,
+  versions,
+}: {
+  kind: 'join' | 'leave';
+  sample: Sample;
+  versions: ImageVersions;
+}) {
   const t = useT();
   const { value, readOnly } = useDraft<WelcomeConfig>();
   const { guildId, userId } = useGuild();
@@ -661,8 +671,9 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
   const leaveVars = variables(t, sample, -1);
   const plain = { ...vars, user: sample.name };
   const plainLeave = { ...leaveVars, user: sample.name };
-  const kind = value.join.enabled ? 'join' : value.dm.enabled ? 'dm' : null;
-  const empty = !value.join.enabled && !value.dm.enabled && !value.leave.enabled;
+  const arriving = side === 'join';
+  const kind = !arriving ? null : value.join.enabled ? 'join' : value.dm.enabled ? 'dm' : null;
+  const empty = arriving ? !value.join.enabled && !value.dm.enabled : !value.leave.enabled;
 
   const test = () =>
     start(async () => {
@@ -692,7 +703,7 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
       ) : (
         <PanelBody>
           <div className="mx-preview">
-            {value.join.enabled ? (
+            {arriving && value.join.enabled ? (
               <>
                 <span className="mx-sub">
                   {value.join.channelId ? channelName(value.join.channelId) : t('No channel')}
@@ -715,7 +726,7 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
                 </MessagePreview>
               </>
             ) : null}
-            {value.dm.enabled ? (
+            {arriving && value.dm.enabled ? (
               <>
                 <span className="mx-sub">
                   {t('Direct message to {name}', { name: sample.name })}
@@ -727,7 +738,7 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
                 />
               </>
             ) : null}
-            {value.leave.enabled ? (
+            {!arriving && value.leave.enabled ? (
               <>
                 <span className="mx-sub">
                   {value.leave.channelId ? channelName(value.leave.channelId) : t('No channel')}
@@ -762,6 +773,8 @@ function PreviewPanel({ sample, versions }: { sample: Sample; versions: ImageVer
   );
 }
 
+type Tab = 'join' | 'rules' | 'leave';
+
 export function WelcomeForm({
   rulesPost,
   recent,
@@ -785,36 +798,41 @@ export function WelcomeForm({
         return next;
       }),
   };
-  const quiet = recent.joined === 0 && recent.accepted === 0 && recent.quickLeaves === 0;
+  const [tab, setTab] = useState<Tab>('join');
   return (
-    <Grid>
-      <div className="mx-s7 mx-stack" style={{ gap: 16, minWidth: 0 }}>
-        <MessagePanel sample={sample} images={images} />
-        <JoinPanel posted={rulesPost} />
-        <GoodbyePanel sample={sample} images={images} />
-      </div>
-      <div className="mx-s5 mx-stack" style={{ gap: 16, minWidth: 0 }}>
-        <PreviewPanel sample={sample} versions={versions} />
-        <Panel title={t('Last 7 days')} id="w-stats">
-          <div
-            className={quiet ? 'mx-stat-quiet' : undefined}
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
-          >
-            <div className="mx-stat">
-              <span className="mx-stat-label">{t('Joined')}</span>
-              <span className="mx-stat-value">{t.count(recent.joined)}</span>
-            </div>
-            <div className="mx-stat">
-              <span className="mx-stat-label">{t('Passed the gate')}</span>
-              <span className="mx-stat-value">{t.count(recent.accepted)}</span>
-            </div>
-            <div className="mx-stat">
-              <span className="mx-stat-label">{t('Left within a day')}</span>
-              <span className="mx-stat-value">{t.count(recent.quickLeaves)}</span>
-            </div>
-          </div>
-        </Panel>
-      </div>
-    </Grid>
+    <>
+      <Tabs
+        label={t('Welcome')}
+        value={tab}
+        options={[
+          { value: 'join', label: t('Welcome') },
+          { value: 'rules', label: t('Rules and roles') },
+          { value: 'leave', label: t('Goodbye') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'join' ? (
+        <Figures
+          label={t('Last 7 days')}
+          items={[
+            { label: t('Joined, 7 days'), value: t.count(recent.joined) },
+            { label: t('Passed the gate'), value: t.count(recent.accepted) },
+            { label: t('Left within a day'), value: t.count(recent.quickLeaves) },
+          ]}
+        />
+      ) : null}
+      <Grid>
+        <Column span={tab === 'rules' ? 8 : 7}>
+          {tab === 'join' ? <MessagePanel sample={sample} images={images} /> : null}
+          {tab === 'rules' ? <JoinPanel posted={rulesPost} /> : null}
+          {tab === 'leave' ? <GoodbyePanel sample={sample} images={images} /> : null}
+        </Column>
+        {tab === 'rules' ? null : (
+          <Column span={5}>
+            <PreviewPanel kind={tab} sample={sample} versions={versions} />
+          </Column>
+        )}
+      </Grid>
+    </>
   );
 }

@@ -7,13 +7,14 @@ import {
 } from '@maxwell/core/modules/backups';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Checkbox, Select, TextArea, TextInput, ToggleRow } from '@/components/controls';
+import { Checkbox, Select, Tabs, TextArea, TextInput, ToggleRow } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
 import { type Status, StatusText } from '@/components/status-text';
 import { TwoStep } from '@/components/two-step';
-import { Empty, Field, Grid, Panel, PanelBody } from '@/components/ui';
+import { Empty, Field, Fields, Grid, Panel, PanelBody } from '@/components/ui';
 import { usePoll } from '@/components/use-poll';
 import { runAction } from '@/lib/actions';
 import type { Key, Translator } from '@/lib/i18n';
@@ -119,20 +120,7 @@ function Stats({
     [t('Kept'), t.count(usage.count), usage.count === 1 ? t('Snapshot') : t('Snapshots')],
     [t('Size'), bytes(t, usage.bytes), t('All snapshots')],
   ];
-  return (
-    <div
-      className="mx-panel"
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
-    >
-      {stats.map(([label, value, sub]) => (
-        <div key={label} className="mx-stat">
-          <span className="mx-stat-label">{label}</span>
-          <span className="mx-stat-value">{value}</span>
-          <span className="mx-sub">{sub}</span>
-        </div>
-      ))}
-    </div>
-  );
+  return <Figures items={stats.map(([label, value, note]) => ({ label, value, note }))} />;
 }
 
 const TOGGLES: [
@@ -144,6 +132,8 @@ const TOGGLES: [
   ['undoDeletions', 'Offer undo for deleted roles and channels'],
   ['memberRoles', 'Give restored roles back to their members'],
 ];
+
+type Tab = 'snapshots' | 'templates' | 'settings';
 
 function Snapshots({
   snapshots,
@@ -168,7 +158,7 @@ function Snapshots({
 }) {
   const { timezone } = useGuild();
   const t = useT();
-  const { value, set, readOnly } = useDraft<BackupsConfig>();
+  const { readOnly } = useDraft<BackupsConfig>();
   const [all, setAll] = useState(false);
   const shown = all ? snapshots : snapshots.slice(0, SHOWN);
   const empty = snapshots.length === 0;
@@ -237,11 +227,17 @@ function Snapshots({
           </button>
         </div>
       ) : null}
-      <div className="mx-panel-body" style={DIVIDER}>
-        <div
-          className="mx-fields"
-          style={wide ? undefined : { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
-        >
+    </Panel>
+  );
+}
+
+function SnapshotSettings() {
+  const t = useT();
+  const { value, set } = useDraft<BackupsConfig>();
+  return (
+    <Panel title={t('Settings')} id="snap-settings" span={8}>
+      <PanelBody>
+        <Fields>
           <Field label={t('Schedule')}>
             <Select
               value={value.daily ? 'daily' : 'off'}
@@ -272,19 +268,18 @@ function Snapshots({
               onChange={(next) => set({ maxManual: Number(next) })}
             />
           </Field>
-        </div>
+        </Fields>
         <div className="mx-stack" style={{ gap: 10 }}>
           {TOGGLES.map(([key, title]) => (
             <ToggleRow
               key={key}
-              order
               title={t(title)}
               checked={value[key]}
               onChange={(next) => set({ [key]: next } as Partial<BackupsConfig>)}
             />
           ))}
         </div>
-      </div>
+      </PanelBody>
     </Panel>
   );
 }
@@ -820,6 +815,7 @@ export function BackupsForm({
   const { guildId, timezone } = useGuild();
   const t = useT();
   const { value } = useDraft<BackupsConfig>();
+  const [tab, setTab] = useState<Tab>(pending || templateLink ? 'templates' : 'snapshots');
   const [snapshots, setSnapshots] = useState(initialSnapshots);
   const [usage, setUsage] = useState(initialUsage);
   const [diff, setDiff] = useState(initialDiff);
@@ -893,45 +889,66 @@ export function BackupsForm({
   };
 
   return (
-    <div className="mx-stack" style={{ gap: 16 }}>
-      {snapshots[0] ? (
-        <Stats
-          newest={snapshots[0]}
-          usage={usage}
-          daily={value.daily}
-          enabled={enabled}
-          now={now}
-        />
-      ) : null}
-      <Grid>
-        <Snapshots
-          wide={diff === null}
-          snapshots={snapshots}
-          oldId={oldId}
-          newId={newId}
-          pick={pick}
-          onSnapshot={snapshot}
-          busy={busy}
-          status={status}
-          now={now}
-        />
-        {diff ? (
-          <Changes
-            diff={diff}
-            names={{ old: nameOf(diff.oldId), new: nameOf(diff.newId) }}
-            loading={loading}
+    <>
+      <Tabs
+        label={t('Backups')}
+        value={tab}
+        options={[
+          { value: 'snapshots', label: t('Snapshots') },
+          { value: 'templates', label: t('Templates') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      <div className="mx-tab-body" hidden={tab !== 'snapshots'}>
+        {snapshots[0] ? (
+          <Stats
+            newest={snapshots[0]}
+            usage={usage}
+            daily={value.daily}
             enabled={enabled}
+            now={now}
           />
         ) : null}
-        <Import
-          initial={pending}
-          initialLink={templateLink}
-          guildName={guildName}
-          enabled={enabled}
-          span={diff ? 7 : 12}
-        />
-        <Publish snapshots={snapshots} initial={published} span={diff ? 5 : 12} now={now} />
-      </Grid>
-    </div>
+        <Grid>
+          <Snapshots
+            wide={diff === null}
+            snapshots={snapshots}
+            oldId={oldId}
+            newId={newId}
+            pick={pick}
+            onSnapshot={snapshot}
+            busy={busy}
+            status={status}
+            now={now}
+          />
+          {diff ? (
+            <Changes
+              diff={diff}
+              names={{ old: nameOf(diff.oldId), new: nameOf(diff.newId) }}
+              loading={loading}
+              enabled={enabled}
+            />
+          ) : null}
+        </Grid>
+      </div>
+      <div hidden={tab !== 'templates'}>
+        <Grid>
+          <Import
+            initial={pending}
+            initialLink={templateLink}
+            guildName={guildName}
+            enabled={enabled}
+            span={7}
+          />
+          <Publish snapshots={snapshots} initial={published} span={5} now={now} />
+        </Grid>
+      </div>
+      {tab === 'settings' ? (
+        <Grid>
+          <SnapshotSettings />
+        </Grid>
+      ) : null}
+    </>
   );
 }

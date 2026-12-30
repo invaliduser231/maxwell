@@ -23,7 +23,7 @@ const severityColors: Record<Severity, string> = {
 
 const permissionLabels: Record<string, string> = {
   Administrator: 'Administrator',
-  ManageGuild: 'Manage Server',
+  ManageGuild: 'Manage Community',
   ManageRoles: 'Manage Roles',
   ManageChannels: 'Manage Channels',
   ManageWebhooks: 'Manage Webhooks',

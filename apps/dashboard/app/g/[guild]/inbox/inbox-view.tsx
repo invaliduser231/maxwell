@@ -2,19 +2,21 @@
 
 import type { InboxKind, ModerationConfig, ReasonTemplate } from '@maxwell/core/modules/moderation';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ChannelSelect, Checkbox, Seg, Select, Switch } from '@/components/controls';
+import { ChannelSelect, Checkbox, Seg, Select, Switch, Tabs } from '@/components/controls';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useLive } from '@/components/live';
 import { Markdown } from '@/components/message-preview';
 import { useDraft, useReadOnly } from '@/components/module-shell';
+import { Split } from '@/components/split';
 import { failed, type Status, StatusText } from '@/components/status-text';
 import { Avatar, Empty, Field, Grid, Panel, PanelBody } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
 import { ago, duration } from '@/lib/time';
+import { actionName } from '../moderation/labels';
 import { ReasonPicks, withChoice } from '../moderation/reason-picks';
 import { reasonText } from '../security/security-form';
 import { claimItem, resolveItem } from './actions';
@@ -607,7 +609,7 @@ function DetailPanel({
                   {t('Case #{number}', { number: String(entry.number) })}
                 </span>
                 <span className="mx-sub mx-ellipsis">
-                  {[entry.action, entry.reason, ago(t, entry.createdAt, now)]
+                  {[actionName(t, entry.action), entry.reason, ago(t, entry.createdAt, now)]
                     .filter(Boolean)
                     .join(', ')}
                 </span>
@@ -701,6 +703,8 @@ export function InboxView({
   const t = useT();
   const router = useRouter();
   const { go, pending } = useGo(mode, kind);
+  const params = useSearchParams();
+  const [tab, setTab] = useState<'list' | 'settings'>('list');
   useLive(['moderation'], () => router.refresh());
 
   const modeOptions: { value: Mode; label: string }[] = [
@@ -716,48 +720,73 @@ export function InboxView({
         : t('Inbox is empty.');
 
   return (
-    <Grid>
-      <section className="mx-panel mx-s4" aria-labelledby="inbox-list">
-        <div className="mx-panel-head">
-          <h2 id="inbox-list">{t('Inbox')}</h2>
-        </div>
-        <div className="mx-inline" style={{ padding: '6px 16px 12px', flexWrap: 'wrap' }}>
-          <Seg
-            label={t('Show')}
-            value={mode}
-            options={modeOptions}
-            onChange={(next) => go({ mode: next, item: null })}
-            view
-          />
-          <Select
-            label={t('Kind')}
-            value={kind ?? 'all'}
-            options={kindOptions.map((option) => ({ value: option.value, label: t(option.label) }))}
-            onChange={(next) =>
-              go({ kind: next === 'all' ? null : (next as InboxKind), item: null })
-            }
-          />
-        </div>
-        <div style={{ opacity: pending ? 0.6 : 1, borderTop: '1px solid var(--mx-line)' }}>
-          {list.length === 0 ? (
-            <Empty mood={mode === 'active' ? 'happy' : 'sleeping'}>{emptyText}</Empty>
-          ) : (
-            list.map((row) => (
-              <ListRow
-                key={row.number}
-                row={row}
-                selected={row.number === detail?.number}
-                now={now}
-                onPick={() => go({ item: row.number })}
+    <>
+      <Tabs
+        label={t('Inbox')}
+        value={tab}
+        options={[
+          { value: 'list', label: t('Incoming') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'settings' ? (
+        <Grid>
+          <SettingsPanel appealUrl={appealUrl} />
+        </Grid>
+      ) : (
+        <Split open={params.has('item')} onBack={() => go({ item: null })}>
+          <section className="mx-panel mx-s4" aria-labelledby="inbox-list">
+            <div className="mx-panel-head">
+              <h2 id="inbox-list">{t('Incoming')}</h2>
+            </div>
+            <div className="mx-inline" style={{ padding: '6px 16px 12px', flexWrap: 'wrap' }}>
+              <Seg
+                label={t('Show')}
+                value={mode}
+                options={modeOptions}
+                onChange={(next) => go({ mode: next, item: null })}
+                view
               />
-            ))
-          )}
-        </div>
-      </section>
-      {detail ? (
-        <DetailPanel key={detail.number} detail={detail} self={self} now={now} shield={shield} />
-      ) : null}
-      <SettingsPanel appealUrl={appealUrl} />
-    </Grid>
+              <Select
+                label={t('Kind')}
+                value={kind ?? 'all'}
+                options={kindOptions.map((option) => ({
+                  value: option.value,
+                  label: t(option.label),
+                }))}
+                onChange={(next) =>
+                  go({ kind: next === 'all' ? null : (next as InboxKind), item: null })
+                }
+              />
+            </div>
+            <div style={{ opacity: pending ? 0.6 : 1, borderTop: '1px solid var(--mx-line)' }}>
+              {list.length === 0 ? (
+                <Empty mood={mode === 'active' ? 'happy' : 'sleeping'}>{emptyText}</Empty>
+              ) : (
+                list.map((row) => (
+                  <ListRow
+                    key={row.number}
+                    row={row}
+                    selected={row.number === detail?.number}
+                    now={now}
+                    onPick={() => go({ item: row.number })}
+                  />
+                ))
+              )}
+            </div>
+          </section>
+          {detail ? (
+            <DetailPanel
+              key={detail.number}
+              detail={detail}
+              self={self}
+              now={now}
+              shield={shield}
+            />
+          ) : null}
+        </Split>
+      )}
+    </>
   );
 }

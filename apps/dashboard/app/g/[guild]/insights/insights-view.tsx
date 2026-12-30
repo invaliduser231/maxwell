@@ -3,7 +3,8 @@
 import type { InsightsConfig } from '@maxwell/core/modules/insights';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ChannelMulti, ChannelSelect, Seg, Select, Switch } from '@/components/controls';
+import { ChannelMulti, ChannelSelect, Seg, Select, Switch, Tabs } from '@/components/controls';
+import { Figures } from '@/components/figures';
 import { ChannelType, useChannelName, useGuild } from '@/components/guild';
 import { useT } from '@/components/i18n';
 import { useDraft } from '@/components/module-shell';
@@ -144,7 +145,7 @@ function Stats({
   const leaves = countTrend(t, stats.leaves[0], stats.leaves[1]);
   const items: {
     label: string;
-    value: string;
+    value: string | null;
     trend: { text: string; good: boolean } | null;
     note?: string;
   }[] = [
@@ -179,31 +180,27 @@ function Stats({
     },
     {
       label: t('Still here after 30 days'),
-      value: `${kept ?? 0}%`,
+      value: kept === null ? null : `${kept}%`,
       trend: null,
       note: kept === null ? t('Needs joins from a month ago') : t('Invited members, last 90 days'),
     },
   ];
   return (
-    <div
-      className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
-    >
-      {items.map((item) => (
-        <div key={item.label} className="mx-stat">
-          <span className="mx-stat-label">{item.label}</span>
-          <span className="mx-stat-value">{item.value}</span>
-          {quiet ? null : item.trend ? (
-            <span className="mx-sub">
+    <Figures
+      items={items.map((item) => ({
+        label: item.label,
+        value: item.value,
+        note:
+          item.trend && !quiet ? (
+            <>
               <span className={item.trend.good ? 'mx-up' : 'mx-down'}>{item.trend.text}</span>{' '}
               {t('vs previous')}
-            </span>
-          ) : item.note ? (
-            <span className="mx-sub">{item.note}</span>
-          ) : null}
-        </div>
-      ))}
-    </div>
+            </>
+          ) : (
+            item.note
+          ),
+      }))}
+    />
   );
 }
 
@@ -523,7 +520,7 @@ function RetentionTable({ rows }: { rows: Retention[] }) {
           <table className="mx-table">
             <thead>
               <tr>
-                <th scope="col">{t('Invite')}</th>
+                <th scope="col">{t('Invite code')}</th>
                 <th scope="col">{t('Created by')}</th>
                 <th scope="col">{t('Joined')}</th>
                 <th scope="col">{t('After 7 days')}</th>
@@ -642,7 +639,7 @@ function Digest({ timezone }: { timezone: string }) {
   return (
     <Panel
       title={t('Weekly digest')}
-      span={12}
+      span={7}
       id="insights-digest"
       actions={<span className="mx-sub">{timezone.replaceAll('_', ' ')}</span>}
     >
@@ -716,6 +713,7 @@ export function InsightsView({
   retention: Retention[];
 }) {
   const t = useT();
+  const [tab, setTab] = useState<'numbers' | 'settings'>('numbers');
   const talk =
     series.some((point) => point.messages > 0) ||
     channels.length > 0 ||
@@ -730,27 +728,43 @@ export function InsightsView({
   const quiet = !data && Object.values(stats).every(([now, before]) => now === 0 && before === 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <RangePicker days={days} data={data} />
-      <Stats stats={stats} retention={retention} quiet={quiet} />
-      <Grid>
-        {talk || moderated || invited ? null : (
-          <Panel span={12} id="insights-empty">
-            <Empty mood="sleeping">{t('Nothing counted yet.')}</Empty>
-          </Panel>
-        )}
-        {talk ? (
-          <>
-            <Activity series={series} days={days} />
-            <Channels channels={channels} />
-            <Heatmap heat={heat} timezone={timezone} span={moderated ? 8 : 12} />
-          </>
-        ) : null}
-        {moderated ? <Moderation weeks={weeks} span={talk ? 4 : 6} /> : null}
-        {invited ? <RetentionTable rows={retention} /> : null}
-        <Digest timezone={timezone} />
-        <Settings />
-      </Grid>
-    </div>
+    <>
+      <Tabs
+        label={t('Insights')}
+        value={tab}
+        options={[
+          { value: 'numbers', label: t('Numbers') },
+          { value: 'settings', label: t('Settings') },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'settings' ? (
+        <Grid>
+          <Digest timezone={timezone} />
+          <Settings />
+        </Grid>
+      ) : (
+        <>
+          <RangePicker days={days} data={data} />
+          <Stats stats={stats} retention={retention} quiet={quiet} />
+          <Grid>
+            {talk || moderated || invited ? null : (
+              <Panel span={12} id="insights-empty">
+                <Empty mood="sleeping">{t('Nothing counted yet.')}</Empty>
+              </Panel>
+            )}
+            {talk ? (
+              <>
+                <Activity series={series} days={days} />
+                <Channels channels={channels} />
+                <Heatmap heat={heat} timezone={timezone} span={moderated ? 8 : 12} />
+              </>
+            ) : null}
+            {moderated ? <Moderation weeks={weeks} span={talk ? 4 : 6} /> : null}
+            {invited ? <RetentionTable rows={retention} /> : null}
+          </Grid>
+        </>
+      )}
+    </>
   );
 }

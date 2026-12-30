@@ -21,11 +21,7 @@ export default async function IncidentPage({
 
   return (
     <>
-      <PageHeader
-        title={t('Incident #{number}', { number: detail.incident.id })}
-        page="security"
-        pole="south"
-      >
+      <PageHeader title={t('Incident #{number}', { number: detail.incident.id })} page="security">
         <Link className="mx-btn mx-btn-ghost" href={`/g/${guild}/security#sec-incidents`}>
           {t('All incidents')}
         </Link>
