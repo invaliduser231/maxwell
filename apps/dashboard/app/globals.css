@@ -1735,7 +1735,7 @@ a.mx-popover-item:hover {
     padding: 11px var(--mx-pad);
     border-top: 1px solid var(--mx-line);
   }
-  .mx-case-table td {
+  .mx-table.mx-case-table tr td {
     padding: 0;
     border: 0;
   }
@@ -1835,7 +1835,7 @@ a.mx-popover-item:hover {
     padding: 11px var(--mx-pad);
     border-top: 1px solid var(--mx-line);
   }
-  .mx-ticket-table td {
+  .mx-table.mx-ticket-table tr td {
     padding: 0;
     border: 0;
   }
