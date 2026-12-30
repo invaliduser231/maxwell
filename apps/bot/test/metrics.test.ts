@@ -114,6 +114,7 @@ describe.skipIf(!url)('metrics service', () => {
   beforeAll(async () => {
     sql = connect(url as string);
     await migrate(sql, createLogger('silent', false));
+    await sql`delete from metrics_guild_days where guild_id = ${guildId}`;
   });
 
   afterAll(async () => {
