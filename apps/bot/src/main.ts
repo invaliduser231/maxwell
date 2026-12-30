@@ -83,6 +83,7 @@ const services: Services = {
   privacy: new PrivacyRegistry(),
   metrics: recorder,
   votes: new Votes(sql, fluxerList, log),
+  listing: fluxerList,
   cards: new CardStyles(sql, modules),
   registry: new Registry(),
   voice: new Voice(icons),

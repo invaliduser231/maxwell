@@ -1,5 +1,6 @@
 import type {
   AuditStore,
+  FluxerList,
   GuildStore,
   MetricsRecorder,
   ModuleStore,
@@ -33,6 +34,7 @@ export interface Services {
   privacy: PrivacyRegistry;
   metrics: MetricsRecorder;
   votes: Votes;
+  listing?: FluxerList | null;
   cards: CardStyles;
   registry: Registry;
   voice: Voice;

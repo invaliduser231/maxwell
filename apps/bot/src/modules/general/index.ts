@@ -10,6 +10,8 @@ import { greet } from './onboarding.js';
 import { privacyCommands } from './privacy.js';
 
 const VOTE_SYNC_MS = 60 * 60_000;
+const STATS_CHECK_MS = 60 * 60_000;
+const STATS_REPEAT_MS = 12 * 60 * 60_000;
 const DAY = 86_400_000;
 
 function retentionAt(at: number): { runAt: Date; dedupeKey: string } {
@@ -21,7 +23,7 @@ export default defineBotModule({
   commands: generalCommands,
   setup(ctx) {
     const { services } = ctx;
-    const { platform, guilds, log, votes, metrics } = services;
+    const { platform, guilds, listing, log, votes, metrics } = services;
 
     const afk = new AfkTracker(services, new AfkStore(services.sql));
     const confirmations = new Confirmations();
@@ -69,6 +71,24 @@ export default defineBotModule({
         dedupeKey: 'general.votes.sync',
       });
     });
+    let posted = { count: -1, at: 0 };
+    ctx.job('listing.stats', async () => {
+      const count = platform.guildRefs().length;
+      const due = count !== posted.count || Date.now() - posted.at > STATS_REPEAT_MS;
+      try {
+        if (listing && count > 0 && due) {
+          await listing.postServerCount(count);
+          posted = { count, at: Date.now() };
+        }
+      } catch (error) {
+        log.warn({ err: error }, 'server count not sent to fluxerlist');
+      } finally {
+        await ctx.schedule('listing.stats', {
+          runAt: new Date(Date.now() + STATS_CHECK_MS),
+          dedupeKey: 'general.listing.stats',
+        });
+      }
+    });
     const retention = new RetentionStore(services.sql);
     ctx.job('retention', async () => {
       const now = Date.now();
@@ -86,6 +106,12 @@ export default defineBotModule({
       'ready',
       async () => {
         await ctx.schedule('votes.sync', { dedupeKey: 'general.votes.sync' });
+        if (listing) {
+          await ctx.schedule('listing.stats', {
+            runAt: new Date(Date.now() + 60_000),
+            dedupeKey: 'general.listing.stats',
+          });
+        }
         await ctx.schedule('retention', retentionAt(Date.now() + 60_000));
       },
       { always: true },
