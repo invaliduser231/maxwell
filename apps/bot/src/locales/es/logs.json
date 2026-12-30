@@ -35,7 +35,6 @@
     "removed": "Quitados",
     "name": "Nombre",
     "color": "Color",
-    "permissions": "Permisos",
     "category": "Categoría",
     "parent": "En",
     "type": "Tipo",
@@ -71,7 +70,7 @@
   "channelFooter": "Canal {id}",
   "timeoutUntil": "{when} ({relative})",
   "change": "**{label}** {before} a {after}",
-  "permissionsChanged": "Cambiados",
+  "newPermission": "Permiso nuevo de Fluxer (bit {bit})",
   "more": "y {n} más",
   "testNote": "Esta es una entrada de prueba. Las entradas reales se ven así.",
   "channelTypes": {

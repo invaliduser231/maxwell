@@ -261,13 +261,18 @@ describe('log embeds', () => {
 });
 
 describe('permission diff', () => {
-  it('names known bits and notices unknown ones', () => {
-    expect(permissionDiff('0', String(1n << 11n))).toEqual({
-      added: ['SendMessages'],
-      removed: [],
-      other: false,
+  it('names every permission Fluxer has', () => {
+    expect(permissionDiff(String(1n << 51n), String((1n << 42n) | (1n << 45n)))).toEqual({
+      added: ['Use Soundboard', 'Use External Sounds'],
+      removed: ['Pin Messages'],
     });
-    expect(permissionDiff(String(1n << 51n), '0')).toEqual({ added: [], removed: [], other: true });
-    expect(permissionDiff('garbage', '0').other).toBe(false);
+    expect(permissionDiff('garbage', '0')).toEqual({ added: [], removed: [] });
+  });
+
+  it('points out permissions it does not know yet', () => {
+    expect(permissionDiff('0', String((1n << 11n) | (1n << 60n)))).toEqual({
+      added: ['Send Messages', 'New Fluxer permission (bit 60)'],
+      removed: [],
+    });
   });
 });

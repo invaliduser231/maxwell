@@ -35,7 +35,6 @@
     "removed": "Entfernt",
     "name": "Name",
     "color": "Farbe",
-    "permissions": "Rechte",
     "category": "Kategorie",
     "parent": "In",
     "type": "Art",
@@ -71,7 +70,7 @@
   "channelFooter": "Kanal {id}",
   "timeoutUntil": "{when} ({relative})",
   "change": "**{label}** {before} zu {after}",
-  "permissionsChanged": "Geändert",
+  "newPermission": "Neues Fluxer-Recht (Bit {bit})",
   "more": "und {n} weitere",
   "testNote": "Das ist ein Testeintrag. Echte Einträge sehen so aus.",
   "channelTypes": {

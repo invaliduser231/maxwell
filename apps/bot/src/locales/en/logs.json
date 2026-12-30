@@ -35,7 +35,6 @@
     "removed": "Removed",
     "name": "Name",
     "color": "Color",
-    "permissions": "Permissions",
     "category": "Category",
     "parent": "In",
     "type": "Type",
@@ -71,7 +70,7 @@
   "channelFooter": "Channel {id}",
   "timeoutUntil": "{when} ({relative})",
   "change": "**{label}** {before} to {after}",
-  "permissionsChanged": "Changed",
+  "newPermission": "New Fluxer permission (bit {bit})",
   "more": "and {n} more",
   "testNote": "This is a test entry. Real entries look like this.",
   "channelTypes": {

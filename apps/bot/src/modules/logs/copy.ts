@@ -29,5 +29,6 @@ export const copy = catalog('logs', en, (m) => ({
   channelFooter: (id: string) => m.channelFooter({ id }),
   timeoutUntil: (when: string, relative: string) => m.timeoutUntil({ when, relative }),
   change: (label: string, before: string, after: string) => m.change({ label, before, after }),
+  newPermission: (bit: number) => m.newPermission({ bit }),
   more: (n: number) => m.more({ n }),
 }));

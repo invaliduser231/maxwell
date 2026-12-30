@@ -1,3 +1,4 @@
+import type { PermissionName } from '@maxwell/core/modules/backups';
 import type { ArgSpec } from '../commands/args.js';
 import { translate } from '../i18n/catalog.js';
 import type { Permission } from '../platform/types.js';
@@ -8,7 +9,7 @@ import { Variants } from './variants.js';
 
 export { andList } from './format.js';
 
-export const permissionNames: Record<Permission, string> = {
+export const permissionNames: Record<PermissionName, string> = {
   Administrator: 'Administrator',
   ManageGuild: 'Manage Community',
   ManageChannels: 'Manage Channels',
@@ -29,6 +30,33 @@ export const permissionNames: Record<Permission, string> = {
   MentionEveryone: 'Mention Everyone',
   Connect: 'Connect',
   MoveMembers: 'Move Members',
+  CreateInstantInvite: 'Create Invite Links',
+  PrioritySpeaker: 'Priority Speaker',
+  Stream: 'Stream Video',
+  SendTtsMessages: 'Send TTS Messages',
+  UseExternalEmojis: 'Use External Emoji',
+  Speak: 'Speak',
+  MuteMembers: 'Mute Members',
+  DeafenMembers: 'Deafen Members',
+  UseVad: 'Use Voice Activity',
+  ChangeNickname: 'Change Own Nickname',
+  ManageExpressions: 'Manage Emoji & Stickers',
+  RequestToSpeak: 'Request to Speak',
+  ManageThreads: 'Manage Threads',
+  CreatePublicThreads: 'Create Public Threads',
+  CreatePrivateThreads: 'Create Private Threads',
+  UseExternalStickers: 'Use External Stickers',
+  SendMessagesInThreads: 'Send Messages in Threads',
+  UseSoundboard: 'Use Soundboard',
+  CreateExpressions: 'Create Emoji & Stickers',
+  UseExternalSounds: 'Use External Sounds',
+  SendPolls: 'Create Polls',
+  PinMessages: 'Pin Messages',
+  BypassSlowmode: 'Bypass Slowmode',
+  UpdateRtcRegion: 'Set Voice Region',
+  ViewChannelMembers: 'View Channel Members',
+  ModerateStage: 'Moderate Stage',
+  SeeVotesOnAnonymousPolls: 'See Votes on Anonymous Polls',
 };
 
 function permissionList(required: readonly Permission[]): string {

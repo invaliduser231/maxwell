@@ -11,7 +11,6 @@ import type {
 } from '../../platform/types.js';
 import { code, lines, snowflakeDate, timestamp, truncate } from '../../ui/format.js';
 import { palette } from '../../ui/palette.js';
-import { permissionNames } from '../../ui/voice.js';
 import type { CachedMessage } from './cache.js';
 import { copy } from './copy.js';
 import { permissionDiff } from './permissions.js';
@@ -239,14 +238,8 @@ function hex(color: number): string {
 function permissionLines(before: string, after: string): string[] {
   const diff = permissionDiff(before, after);
   const out: string[] = [];
-  if (diff.added.length)
-    out.push(`**${copy.labels.added}** ${diff.added.map((p) => permissionNames[p]).join(', ')}`);
-  if (diff.removed.length)
-    out.push(
-      `**${copy.labels.removed}** ${diff.removed.map((p) => permissionNames[p]).join(', ')}`,
-    );
-  if (!out.length && diff.other)
-    out.push(`**${copy.labels.permissions}** ${copy.permissionsChanged}`);
+  if (diff.added.length) out.push(`**${copy.labels.added}** ${diff.added.join(', ')}`);
+  if (diff.removed.length) out.push(`**${copy.labels.removed}** ${diff.removed.join(', ')}`);
   return out;
 }
 
