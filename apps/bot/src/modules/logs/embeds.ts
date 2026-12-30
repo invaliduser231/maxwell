@@ -281,7 +281,12 @@ export function roleEmbed(kind: 'create' | 'update' | 'delete', change: RoleChan
     ...base,
     color: palette.south,
     title: copy.titles.roleUpdate,
-    description: lines(`${mention.role(after.id)} ${code(after.name)}`, ...changes),
+    description: lines(
+      after.id === change.guildId
+        ? code(after.name)
+        : `${mention.role(after.id)} ${code(after.name)}`,
+      ...changes,
+    ),
   };
 }
 

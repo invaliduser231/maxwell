@@ -193,6 +193,22 @@ describe('log embeds', () => {
     ).toBeNull();
   });
 
+  it('writes the everyone role once', () => {
+    const before: RoleRef = {
+      id: '9',
+      name: '@everyone',
+      color: 0,
+      position: 0,
+      permissions: '0',
+      managed: false,
+      hoist: false,
+      mentionable: false,
+    };
+    const role: RoleRef = { ...before, permissions: String(1n << 42n) };
+    const embed = roleEmbed('update', { guildId: '9', role, roleId: '9', before });
+    expect(embed?.description).toBe('`@everyone`\n**Added** Use Soundboard');
+  });
+
   it('ignores channel moves without visible changes', () => {
     const channel: ChannelRef = {
       id: '5',
