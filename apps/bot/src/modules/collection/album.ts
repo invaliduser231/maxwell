@@ -9,6 +9,7 @@ import {
   text,
   withAlpha,
 } from '../../cards/draw.js';
+import type { Box } from '../../cards/shrink.js';
 import { type CardStyle, defaultStyle, fonts, registerFonts } from '../../cards/theme.js';
 
 export interface AlbumSlot {
@@ -68,6 +69,11 @@ export function albumLayout(count: number): {
     left: PAD + (inner - used) / 2,
     height: Math.round(HEADER + rows * (slot * RATIO + gap) - gap + PAD),
   };
+}
+
+export function slotBox(count: number): Box {
+  const { slot } = albumLayout(count);
+  return { w: Math.ceil(slot), h: Math.ceil(slot * RATIO) };
 }
 
 function owned(ctx: Ctx, slot: AlbumSlot, w: number, h: number, style: CardStyle): void {

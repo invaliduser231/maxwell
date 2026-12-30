@@ -20,7 +20,7 @@ export interface CardFace {
 
 export const CARD_W = 500;
 export const CARD_H = 700;
-const ART = { x: 28, y: 28, w: CARD_W - 56, h: 430 };
+export const ART = { x: 28, y: 28, w: CARD_W - 56, h: 430 };
 const GRID_SCALE = 0.6;
 const GRID_GAP = 24;
 const PER_ROW = 5;

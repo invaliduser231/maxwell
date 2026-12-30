@@ -8,7 +8,7 @@ import { chunk } from '../../ui/paginator.js';
 import { palette } from '../../ui/palette.js';
 import { money } from '../economy/wallets.js';
 import type { Activity } from './activity.js';
-import { ALBUM_MAX, type AlbumSlot, renderAlbum } from './album.js';
+import { ALBUM_MAX, type AlbumSlot, renderAlbum, slotBox } from './album.js';
 import { copy } from './copy.js';
 import { setCards, setProgress, tierOf } from './draw.js';
 import type { Drops } from './drops.js';
@@ -330,6 +330,7 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
       (a, b) => a.number - b.number,
     );
     const style = await collection.style(ctx.guildId);
+    const box = slotBox(cards.length);
     const slots: AlbumSlot[] = [];
     for (const group of chunk(cards, FACE_BATCH)) {
       slots.push(
@@ -338,7 +339,7 @@ export function collectionCommands(deps: CollectionDeps): Command[] {
             const tier = tierOf(config.tiers, card.rarity);
             const have = owned.has(card.id);
             const face = have
-              ? await collection.faces.face(ctx.guildId, card, config, style)
+              ? await collection.faces.face(ctx.guildId, card, config, style, box)
               : null;
             return {
               number: card.number,
