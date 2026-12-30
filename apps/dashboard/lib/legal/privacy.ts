@@ -51,7 +51,7 @@ We use no browser storage besides these cookies.
 
 Admins of a community can give other members or roles access to modules. We store the role or user ID, the module, the level and who granted it, until the access is removed.
 
-Some modules unlock after a vote for Maxwell on fluxerlist.com. To check this, we send your Fluxer user ID to fluxerlist.com and store that you voted, with the time. Fluxerlist is responsible for its own processing.
+Some modules unlock after a vote for Maxwell on fluxerlist.com. Fluxerlist tells us when someone votes, and we can ask with your Fluxer user ID whether you did. We store that you voted, with the time, and nothing else about the vote. Fluxerlist is responsible for its own processing.
 
 ### Audit trail
 
@@ -114,7 +114,7 @@ Maxwell fetches data from other services when admins set it up:
 - **Feeds:** Reddit, GitHub, YouTube, Twitch, Bluesky, the Fluxer blog and RSS addresses entered by admins. These services see the IP address of our servers, not that of members.
 - **Pictures:** HTTPS addresses that admins enter for card backgrounds, and pictures in starred messages.
 - **Discord:** when admins import a Discord server template, Maxwell loads it from discord.com.
-- **fluxerlist.com:** vote checks (section 4).
+- **fluxerlist.com:** vote checks (section 4) and the number of communities Maxwell is in.
 - **FishFish (api.fishfish.gg):** every six hours Maxwell downloads a list of known phishing domains for the AutoMod phishing rule. No user data is sent.
 
 ## 8. Logs and operating statistics

@@ -22,6 +22,8 @@ The dashboard listens on `127.0.0.1:3000`. Put a reverse proxy with TLS in front
 
 Accounts in `OWNER_IDS` can open the admin panel at `/admin`.
 
+If your bot is listed on fluxerlist.com, set `FLUXERLIST_API_KEY` and `FLUXERLIST_BOT_ID` and add `<DASHBOARD_URL>/webhooks/fluxerlist` as a webhook endpoint with the event `bot.voted`.
+
 Backups run every day at `BACKUP_TIME` (UTC) into `./backups` and are kept for `BACKUP_KEEP_DAYS` days. If a public GPG key (`*.asc`) is in `./backup-key`, backups are encrypted with it. To restore:
 
 ```sh
