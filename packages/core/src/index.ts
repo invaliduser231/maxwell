@@ -12,6 +12,8 @@ export * from './jobs/queue.js';
 export * from './live/live.js';
 export * from './log.js';
 export * from './meta.js';
+export * from './metrics/names.js';
+export * from './metrics/recorder.js';
 export * from './modules/cards.js';
 export * from './modules/catalog.js';
 export * from './modules/general.js';

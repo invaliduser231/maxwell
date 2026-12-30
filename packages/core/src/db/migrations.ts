@@ -183,4 +183,129 @@ export const coreMigrations: Migration[] = [
       );
     `,
   },
+  {
+    id: 12,
+    name: 'metrics',
+    up: `
+      create table metrics_commands (
+        hour timestamptz not null,
+        command text not null,
+        module text not null,
+        uses integer not null default 0,
+        failures integer not null default 0,
+        ms bigint not null default 0,
+        slowest integer not null default 0,
+        primary key (hour, command)
+      );
+
+      create table metrics_counters (
+        hour timestamptz not null,
+        name text not null,
+        value bigint not null default 0,
+        primary key (hour, name)
+      );
+
+      create table metrics_days (
+        day date primary key,
+        guilds integer not null default 0,
+        members bigint,
+        joined integer not null default 0,
+        lost integer not null default 0
+      );
+
+      insert into metrics_days (day, guilds, joined, lost)
+      select d::date,
+        count(*) filter (where joined_at::date <= d and (left_at is null or left_at::date > d)),
+        count(*) filter (where joined_at::date = d),
+        count(*) filter (where left_at::date = d)
+      from generate_series(
+        (select min(joined_at)::date from guilds), current_date, interval '1 day'
+      ) d
+      cross join guilds
+      group by d;
+
+      create table metrics_guilds (
+        guild_id bigint primary key,
+        name text not null,
+        icon_url text,
+        members integer,
+        active boolean not null default true,
+        updated_at timestamptz not null default now()
+      );
+
+      create table metrics_guild_days (
+        guild_id bigint not null,
+        day date not null,
+        members integer,
+        messages integer not null default 0,
+        commands integer not null default 0,
+        primary key (guild_id, day)
+      );
+
+      create index metrics_guild_days_day on metrics_guild_days (day);
+
+      create table metrics_guild_commands (
+        guild_id bigint not null,
+        day date not null,
+        command text not null,
+        uses integer not null default 0,
+        failures integer not null default 0,
+        primary key (guild_id, day, command)
+      );
+
+      create index metrics_guild_commands_day on metrics_guild_commands (day);
+
+      create table metrics_samples (
+        source text not null,
+        at timestamptz not null,
+        rss bigint not null,
+        heap bigint not null,
+        external bigint not null,
+        memory bigint not null,
+        memory_limit bigint,
+        cpu real not null,
+        lag real not null,
+        db_ms real,
+        ping integer,
+        primary key (source, at)
+      );
+
+      create table metrics_runs (
+        id bigint generated always as identity primary key,
+        version text,
+        started_at timestamptz not null default now(),
+        seen_at timestamptz not null default now(),
+        stopped_at timestamptz,
+        peak bigint not null default 0
+      );
+
+      create table metrics_problems (
+        id bigint generated always as identity primary key,
+        fingerprint text not null unique,
+        source text not null,
+        level text not null,
+        title text not null,
+        detail text,
+        context text,
+        stack text,
+        count integer not null default 0,
+        first_at timestamptz not null,
+        last_at timestamptz not null,
+        resolved_at timestamptz
+      );
+
+      create index metrics_problems_last on metrics_problems (last_at desc);
+
+      create table metrics_problem_hits (
+        id bigint generated always as identity primary key,
+        problem_id bigint not null references metrics_problems (id) on delete cascade,
+        at timestamptz not null,
+        code text,
+        guild_id bigint
+      );
+
+      create index metrics_problem_hits_problem on metrics_problem_hits (problem_id, at desc);
+      create index metrics_problem_hits_code on metrics_problem_hits (code) where code is not null;
+    `,
+  },
 ];
