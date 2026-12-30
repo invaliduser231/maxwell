@@ -1,11 +1,9 @@
 import { generalConfig } from '@maxwell/core';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
-import { Drawer, DrawerButton, DrawerProvider } from '@/components/drawer';
 import { GuildProvider } from '@/components/guild';
 import { LiveProvider } from '@/components/live';
-import { AreaTabs, type NavStyle, Sidebar } from '@/components/sidebar';
-import { TopBar } from '@/components/top-bar';
+import { Shell } from '@/components/shell';
+import { Sidebar } from '@/components/sidebar';
 import { canSee, requireGuild } from '@/lib/access';
 import { communities } from '@/lib/communities';
 import { db } from '@/lib/db';
@@ -54,8 +52,6 @@ export default async function GuildLayout({
       .filter((page) => page.module === page.key && modules.get(page.key)?.enabled === false)
       .map((page) => page.key),
   );
-  const chosen = (await cookies()).get('mx_nav')?.value;
-  const look: NavStyle = chosen === 'active' || chosen === 'areas' ? chosen : 'groups';
   const voteUrl = env().VOTE_URL ?? null;
   const inbox = canSee(access, 'inbox')
     ? await inboxCounts(guildId, access.user.id).catch(() => null)
@@ -78,33 +74,26 @@ export default async function GuildLayout({
       }}
     >
       <LiveProvider guildId={guildId}>
-        <DrawerProvider>
-          <TopBar
-            user={{ name: access.user.displayName, avatarUrl: access.user.avatarUrl }}
-            operator={isOperator(access.user.id)}
-            menu={<DrawerButton />}
-          >
-            {look === 'areas' ? <AreaTabs groups={groups} guildId={guildId} /> : null}
-          </TopBar>
-          <div className="mx-app">
-            <Drawer>
-              <Sidebar
-                guildId={guildId}
-                guildName={access.guild.name}
-                guildIcon={access.guild.iconUrl}
-                memberCount={access.guild.memberCount}
-                groups={groups}
-                voted={access.voted}
-                voteUrl={voteUrl}
-                others={others}
-                inboxCount={inbox ? inbox.open + inbox.claimed : null}
-                off={off}
-                look={look}
-              />
-            </Drawer>
-            <main className="mx-main">{children}</main>
-          </div>
-        </DrawerProvider>
+        <Shell
+          user={{ name: access.user.displayName, avatarUrl: access.user.avatarUrl }}
+          operator={isOperator(access.user.id)}
+          nav={
+            <Sidebar
+              guildId={guildId}
+              guildName={access.guild.name}
+              guildIcon={access.guild.iconUrl}
+              memberCount={access.guild.memberCount}
+              groups={groups}
+              off={off}
+              voted={access.voted}
+              voteUrl={voteUrl}
+              others={others}
+              inboxCount={inbox ? inbox.open + inbox.claimed : null}
+            />
+          }
+        >
+          {children}
+        </Shell>
       </LiveProvider>
     </GuildProvider>
   );

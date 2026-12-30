@@ -97,17 +97,19 @@ function reveal(text: string): () => void {
     return true;
   };
   let stopped = false;
+  const tabs = () => [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
   const search = async () => {
-    await pause(SETTLE);
-    if (stopped || show()) return;
-    const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
-    const first = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-    for (const tab of tabs) {
-      if (stopped) return;
+    const until = Date.now() + FIND_TIMEOUT;
+    do {
+      await pause(SETTLE);
+      if (stopped || show()) return;
+    } while (tabs().length === 0 && Date.now() < until);
+    const first = tabs().find((tab) => tab.getAttribute('aria-selected') === 'true');
+    for (const tab of tabs()) {
       if (tab === first) continue;
       tab.click();
       await pause(SETTLE);
-      if (show()) return;
+      if (stopped || show()) return;
     }
     first?.click();
   };
@@ -141,25 +143,15 @@ export function useSettingFinder(): (text: string, href: string) => void {
   };
 }
 
-export function SettingsSearch({
-  base,
-  pages,
+export function SearchField({
   query,
   setQuery,
-  voted,
 }: {
-  base: string;
-  pages: PageInfo[];
   query: string;
   setQuery: (next: string) => void;
-  voted: boolean;
 }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
-  const pathname = usePathname();
-  const current = pathname.slice(base.length + 1).split('/')[0] ?? '';
-  const hits = useMemo(() => search(t, pages, current, query), [t, pages, current, query]);
-  const find = useSettingFinder();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -173,15 +165,12 @@ export function SettingsSearch({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const href = (page: PageInfo) => (page.key === 'overview' ? base : `${base}/${page.key}`);
-  const open = (hit: Hit) => {
-    setQuery('');
-    input.current?.blur();
-    find(hit.label ? hit.text : '', href(hit.page));
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="mx-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M16 16l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
       <input
         ref={input}
         type="search"
@@ -192,40 +181,58 @@ export function SettingsSearch({
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') setQuery('');
-          if (event.key === 'Enter' && hits[0]) {
+          if (event.key === 'Enter') {
             event.preventDefault();
-            open(hits[0]);
+            document.querySelector<HTMLElement>('[data-search-hit]')?.click();
           }
         }}
       />
-      {query.trim().length >= 2 ? (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {hits.length === 0 ? (
-            <span className="mx-sub" style={{ padding: '8px 9px' }}>
-              {t('No settings found.')}
-            </span>
-          ) : null}
-          {hits.map((hit) => (
-            <Link
-              key={`${hit.page.key}:${hit.label ?? ''}`}
-              className="mx-nav-item"
-              href={href(hit.page)}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-                event.preventDefault();
-                open(hit);
-              }}
-            >
-              <Glyph d={hit.page.icon} />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <span>{hit.text}</span>
-                {hit.label ? <span className="mx-sub">{t(hit.page.name)}</span> : null}
-              </span>
-              {hit.page.locked && !voted ? <LockIcon label={t('Locked until you vote')} /> : null}
-            </Link>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
+}
+
+export function SearchHits({
+  base,
+  pages,
+  query,
+  clear,
+  find,
+  voted,
+}: {
+  base: string;
+  pages: PageInfo[];
+  query: string;
+  clear: () => void;
+  find: (text: string, href: string) => void;
+  voted: boolean;
+}) {
+  const t = useT();
+  const pathname = usePathname();
+  const current = pathname.slice(base.length + 1).split('/')[0] ?? '';
+  const hits = useMemo(() => search(t, pages, current, query), [t, pages, current, query]);
+
+  const href = (page: PageInfo) => (page.key === 'overview' ? base : `${base}/${page.key}`);
+  if (hits.length === 0)
+    return <span className="mx-sub mx-nav-empty">{t('No settings found.')}</span>;
+  return hits.map((hit) => (
+    <Link
+      key={`${hit.page.key}:${hit.label ?? ''}`}
+      data-search-hit
+      className="mx-nav-item"
+      href={href(hit.page)}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        clear();
+        find(hit.label ? hit.text : '', href(hit.page));
+      }}
+    >
+      <Glyph name={hit.page.icon} />
+      <span className="mx-nav-hit">
+        <span>{hit.text}</span>
+        {hit.label ? <span className="mx-sub">{t(hit.page.name)}</span> : null}
+      </span>
+      {hit.page.locked && !voted ? <LockIcon label={t('Locked until you vote')} /> : null}
+    </Link>
+  ));
 }

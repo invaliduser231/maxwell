@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TopBar } from '@/components/top-bar';
+import { Shell } from '@/components/shell';
 import { getT } from '@/lib/i18n/server';
 import { reader } from '@/lib/metrics';
 import { requireOperator } from '@/lib/operator';
@@ -15,14 +15,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireOperator('/admin');
   const problems = await reader().openProblems();
   return (
-    <>
-      <TopBar user={{ name: user.displayName, avatarUrl: user.avatarUrl }} operator />
-      <div className="mx-app">
-        <div className="mx-side-slot">
-          <AdminNav problems={problems} />
-        </div>
-        <main className="mx-main mx-admin">{children}</main>
-      </div>
-    </>
+    <Shell
+      user={{ name: user.displayName, avatarUrl: user.avatarUrl }}
+      operator
+      nav={<AdminNav problems={problems} />}
+      mainClass="mx-admin"
+    >
+      {children}
+    </Shell>
   );
 }
