@@ -2,20 +2,28 @@ import { canUndo, catalog, generalConfig } from '@maxwell/core';
 import { levelsConfig } from '@maxwell/core/modules/levels';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BLUE, Chart } from '@/components/chart';
+import { Figures } from '@/components/figures';
 import { PageHeader } from '@/components/module-shell';
-import { Empty, Grid, Panel } from '@/components/ui';
+import { Empty, Panel } from '@/components/ui';
 import { canSee, levelOf, requirePage, voteBlocked } from '@/lib/access';
 import { db } from '@/lib/db';
 import { botPermissions, inviteUrl, PERMISSION } from '@/lib/fluxer';
-import type { Translator } from '@/lib/i18n';
+import type { Key, Translator } from '@/lib/i18n';
 import { getT } from '@/lib/i18n/server';
-import { pageGroups } from '@/lib/pages';
+import { allPages } from '@/lib/pages';
 import { people, personOf } from '@/lib/people';
+import { changeText } from '@/lib/summary';
 import { ago, clock, inSentence, since, waited } from '@/lib/time';
 import { moduleName } from './audit/data';
 import { RecentChanges } from './overview-changes';
-import { inviteQuality, moduleStates, waiting, weekNumbers } from './overview-data';
-import { ModuleGrid, type ModuleTile } from './overview-modules';
+import {
+  dailyActivity,
+  inviteQuality,
+  moduleOverview,
+  waiting,
+  weekNumbers,
+} from './overview-data';
 
 export async function generateMetadata({
   params,
@@ -63,11 +71,11 @@ function clip(text: string, max = 140): string {
   return flat.length > max ? `${flat.slice(0, max - 3)}...` : flat;
 }
 
-const NEEDS: { name: string; bit: bigint; modules: string[] }[] = [
+const NEEDS: { name: Key; bit: bigint; modules: string[] }[] = [
   { name: 'Manage Roles', bit: PERMISSION.ManageRoles, modules: ['roles', 'welcome', 'levels'] },
   { name: 'Ban Members', bit: PERMISSION.BanMembers, modules: ['moderation', 'automod'] },
   { name: 'Kick Members', bit: PERMISSION.KickMembers, modules: ['moderation', 'automod'] },
-  { name: 'Moderate Members', bit: PERMISSION.ModerateMembers, modules: ['moderation', 'automod'] },
+  { name: 'Timeout Members', bit: PERMISSION.ModerateMembers, modules: ['moderation', 'automod'] },
   {
     name: 'Manage Channels',
     bit: PERMISSION.ManageChannels,
@@ -94,16 +102,18 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
     .filter((definition) => access.admin || levelOf(access, definition.key) !== 'none')
     .map((definition) => definition.key);
 
-  const [general, week, wait, states, entries, invites, granted, levels] = await Promise.all([
-    db().modules.get(guild, 'general', generalConfig),
-    weekNumbers(guild),
-    waiting(guild),
-    moduleStates(guild),
-    db().audit.list(guild, { limit: 5, modules: access.admin ? undefined : visibleModules }),
-    sees('invites') ? inviteQuality(guild, 5) : Promise.resolve([]),
-    botPermissions(guild),
-    db().modules.get(guild, 'levels', levelsConfig),
-  ]);
+  const [general, week, wait, modules, activity, entries, invites, granted, levels] =
+    await Promise.all([
+      db().modules.get(guild, 'general', generalConfig),
+      weekNumbers(guild),
+      waiting(guild),
+      moduleOverview(guild),
+      dailyActivity(guild),
+      db().audit.list(guild, { limit: 5, modules: access.admin ? undefined : visibleModules }),
+      sees('invites') ? inviteQuality(guild, 5) : Promise.resolve([]),
+      botPermissions(guild),
+      db().modules.get(guild, 'levels', levelsConfig),
+    ]);
   const timezone = general.timezone;
   const now = new Date();
   const nowIso = now.toISOString();
@@ -161,7 +171,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
   const href = (page: string) => `/g/${guild}/${page}`;
   const attention: AttentionItem[] = [];
   const needed = (module: string) =>
-    (states.get(module) ?? false) &&
+    (modules.get(module)?.enabled ?? false) &&
     sees(module) &&
     (module !== 'levels' || levels.rewards.length > 0);
   const missing =
@@ -172,7 +182,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
           .filter((need) => need.modules.length > 0);
   if (missing.length > 0) {
     const modules = [...new Set(missing.flatMap((need) => need.modules))].map(nameOf);
-    const names = t.list(missing.map((need) => need.name));
+    const names = t.list(missing.map((need) => t(need.name)));
     attention.push({
       key: 'permissions',
       title:
@@ -280,21 +290,26 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
     });
   }
 
-  const tiles: ModuleTile[] = pageGroups
-    .flatMap((group) => group.pages)
-    .filter((page) => {
-      const definition = catalog.find((entry) => entry.key === page.key);
-      return definition?.toggleable && page.module === page.key && sees(page.key);
-    })
-    .map((page) => ({
-      key: page.key,
-      page: page.key,
-      name: t(page.name),
-      south: page.pole === 'south',
-      enabled: states.get(page.key) ?? false,
-      editable: levelOf(access, page.key) === 'edit',
-      locked: voteBlocked(access, page.key),
-    }));
+  const unfinished = allPages.filter(
+    (page) =>
+      page.module === page.key &&
+      levelOf(access, page.key) === 'edit' &&
+      !voteBlocked(access, page.key) &&
+      modules.get(page.key)?.gap,
+  );
+  const lone = unfinished.length === 1 ? unfinished[0] : null;
+  if (unfinished.length > 0) {
+    attention.push({
+      key: 'setup',
+      title: t(
+        '{n, plural, one {# module is on but not set up} other {# modules are on but not set up}}',
+        { n: unfinished.length },
+      ),
+      detail: t.list(unfinished.map((page) => t(page.name))),
+      action: t('Set up'),
+      href: href(lone ? lone.key : 'modules'),
+    });
+  }
 
   const changes = entries.map((entry) => {
     const actor = entry.actorId ? personOf(known, entry.actorId) : null;
@@ -303,7 +318,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
       actorId: entry.actorId ? String(entry.actorId) : null,
       actorName: actor ? actor.name : 'Maxwell',
       actorAvatar: actor ? actor.avatar : '/mascot/neutral.svg',
-      summary: entry.summary,
+      summary: changeText(t, entry.summary),
       createdAt: entry.createdAt.toISOString(),
       undone: entry.undoneAt !== null,
       undoable:
@@ -311,31 +326,39 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
     };
   });
 
+  const switchable = allPages.filter(
+    (page) => page.module === page.key && modules.has(page.key) && sees(page.key),
+  );
+  const running = switchable.filter((page) => modules.get(page.key)?.enabled).length;
+  if (access.admin && running < 5) {
+    attention.push({
+      key: 'modules',
+      title: t('{on} of {total} modules are on', { on: running, total: switchable.length }),
+      detail: t('Welcome, Logs and AutoMod are a good start.'),
+      action: t('Choose modules'),
+      href: href('modules'),
+    });
+  }
+
   const showInvites = sees('invites') && invites.length > 0;
   const showChanges = changes.length > 0;
-  const quiet = stats.every((item) => item.raw === 0);
-  const hasRight = tiles.length > 0 || showInvites;
+  const showActivity = activity.values.some((value) => value > 0);
 
   return (
     <>
       <PageHeader title={access.guild.name} page="overview" />
 
-      <section
-        className={quiet ? 'mx-panel mx-stat-quiet' : 'mx-panel'}
-        aria-label={t('Key numbers')}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
-      >
-        {stats.map((item) => (
-          <div key={item.label} className="mx-stat">
-            <span className="mx-stat-label">{item.label}</span>
-            <span className="mx-stat-value">{item.value}</span>
-            <Trend item={item} t={t} />
-          </div>
-        ))}
-      </section>
+      <Figures
+        label={t('Key numbers')}
+        items={stats.map((item) => ({
+          label: item.label,
+          value: item.value,
+          note: <Trend item={item} t={t} />,
+        }))}
+      />
 
-      <Grid>
-        <div className={hasRight ? 'mx-s7 mx-stack' : 'mx-s12 mx-stack'} style={{ gap: 16 }}>
+      <div className={showActivity || showInvites ? 'mx-overview' : undefined}>
+        <div className="mx-stack" style={{ gap: 18 }}>
           <Panel
             title={t('Needs attention')}
             span={12}
@@ -368,9 +391,38 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
             <RecentChanges rows={changes} now={nowIso} auditLink={sees('audit')} span={12} />
           ) : null}
         </div>
-        {hasRight ? (
-          <div className="mx-s5 mx-stack" style={{ gap: 16 }}>
-            {tiles.length > 0 ? <ModuleGrid tiles={tiles} /> : null}
+        {showActivity || showInvites ? (
+          <div>
+            {showActivity ? (
+              <Panel
+                title={activity.kind === 'messages' ? t('Messages, 30 days') : t('Joins, 30 days')}
+                span={12}
+                id="overview-activity"
+                actions={
+                  sees('insights') ? (
+                    <Link className="mx-btn mx-btn-ghost" href={href('insights')}>
+                      {t('Insights')}
+                    </Link>
+                  ) : null
+                }
+              >
+                <Chart
+                  label={
+                    activity.kind === 'messages' ? t('Messages, 30 days') : t('Joins, 30 days')
+                  }
+                  kind="bars"
+                  height={150}
+                  times={activity.days}
+                  series={[
+                    {
+                      name: activity.kind === 'messages' ? t('Messages') : t('Joins'),
+                      color: BLUE,
+                      values: activity.values,
+                    },
+                  ]}
+                />
+              </Panel>
+            ) : null}
             {showInvites ? (
               <Panel
                 title={t('Invites that keep people')}
@@ -386,7 +438,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
                   <table className="mx-table">
                     <thead>
                       <tr>
-                        <th scope="col">{t('Invite')}</th>
+                        <th scope="col">{t('Invite code')}</th>
                         <th scope="col">{t('Joined')}</th>
                         <th scope="col">{t('Stayed 7 days')}</th>
                       </tr>
@@ -432,7 +484,7 @@ export default async function Overview({ params }: { params: Promise<{ guild: st
             ) : null}
           </div>
         ) : null}
-      </Grid>
+      </div>
     </>
   );
 }

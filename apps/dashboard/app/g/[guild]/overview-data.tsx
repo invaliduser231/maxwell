@@ -1,6 +1,7 @@
 import 'server-only';
-import { catalog } from '@maxwell/core';
+import { catalog, type SetupGap, setupGap } from '@maxwell/core';
 import { InviteStatsStore } from '@maxwell/core/stores/invites';
+import { cache } from 'react';
 import { db } from '@/lib/db';
 
 export interface WeekNumbers {
@@ -191,22 +192,64 @@ export async function waiting(guildId: string): Promise<Waiting> {
   };
 }
 
-export async function moduleStates(guildId: string): Promise<Map<string, boolean>> {
+export interface ModuleSummary {
+  enabled: boolean;
+  gap: SetupGap | null;
+}
+
+export const moduleOverview = cache(
+  async (guildId: string): Promise<Map<string, ModuleSummary>> => {
+    const rows = await safe(
+      async () => [
+        ...(await db().sql<{ module: string; enabled: boolean | null; config: unknown }[]>`
+          select module, enabled, config from guild_modules where guild_id = ${guildId}
+        `),
+      ],
+      [],
+    );
+    const stored = new Map(rows.map((row) => [row.module, row]));
+    return new Map(
+      catalog.map((definition) => {
+        const row = stored.get(definition.key);
+        const enabled = row?.enabled ?? (definition.defaultEnabled || !definition.toggleable);
+        const parsed = definition.config.safeParse(row?.config ?? {});
+        const gap =
+          enabled && definition.toggleable
+            ? setupGap(definition.key, parsed.success ? parsed.data : {})
+            : null;
+        return [definition.key, { enabled, gap }];
+      }),
+    );
+  },
+);
+
+export interface DailyActivity {
+  kind: 'messages' | 'joins';
+  days: string[];
+  values: number[];
+}
+
+export async function dailyActivity(guildId: string, span = 30): Promise<DailyActivity> {
+  const { sql } = db();
   const rows = await safe(
     async () => [
-      ...(await db().sql<{ module: string; enabled: boolean | null }[]>`
-      select module, enabled from guild_modules where guild_id = ${guildId}
-    `),
+      ...(await sql<{ day: string; messages: number; joins: number }[]>`
+        with days as (
+          select generate_series(current_date - ${span - 1}::int, current_date, '1 day')::date as day
+        )
+        select to_char(days.day, 'YYYY-MM-DD') as day,
+          coalesce((select sum(messages) from insights_messages
+            where guild_id = ${guildId} and hour >= days.day and hour < days.day + 1), 0)::int as messages,
+          (select count(*) from member_joins
+            where guild_id = ${guildId} and joined_at >= days.day and joined_at < days.day + 1)::int as joins
+        from days
+        order by days.day
+      `),
     ],
     [],
   );
-  const stored = new Map(rows.map((row) => [row.module, row.enabled]));
-  return new Map(
-    catalog.map((definition) => [
-      definition.key,
-      stored.get(definition.key) ?? (definition.defaultEnabled || !definition.toggleable),
-    ]),
-  );
+  const kind = rows.some((row) => row.messages > 0) ? 'messages' : 'joins';
+  return { kind, days: rows.map((row) => row.day), values: rows.map((row) => row[kind]) };
 }
 
 export async function inviteQuality(guildId: string, limit = 5) {
